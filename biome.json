@@ -53,7 +53,10 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "performance": {
+        "noJsxPropsBind": "off"
+      }
     }
   },
   "css": {
