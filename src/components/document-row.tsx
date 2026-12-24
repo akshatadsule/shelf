@@ -1,13 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { documentStatus } from "#/lib/document-status.ts";
 import { driveFileUrl } from "#/lib/drive-link.ts";
+import { STATUS_TONES } from "#/lib/status-tones.ts";
 import type { DocumentSummary } from "#/server/documents.server.ts";
-
-const TONES = {
-	bad: "font-medium text-bad",
-	normal: "text-soft",
-	warn: "font-medium text-warn",
-};
 
 interface DocumentRowProps {
 	document: DocumentSummary;
@@ -42,7 +37,7 @@ export function DocumentRow({
 					{showPerson ? `${person} · ` : ""}
 					{document.title}
 				</span>
-				<span className={`block text-sm ${TONES[status.tone]}`}>
+				<span className={`block text-sm ${STATUS_TONES[status.tone]}`}>
 					{status.label}
 				</span>
 			</Link>
