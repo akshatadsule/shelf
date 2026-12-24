@@ -37,7 +37,7 @@ function LoginPage() {
 
 	return (
 		<main className="flex flex-col items-start gap-4 pt-12">
-			<h1 className="text-2xl font-bold">Shelf</h1>
+			<h1 className="text-2xl font-semibold">Shelf</h1>
 			{errorCode ? (
 				<p className="text-red-700" role="alert">
 					{errorCode === EMAIL_NOT_ALLOWED

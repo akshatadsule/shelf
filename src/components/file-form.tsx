@@ -6,6 +6,7 @@ import {
 	DateFields,
 	DriveLinkField,
 	Field,
+	FormButtons,
 	IdNumberWarning,
 } from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
@@ -127,38 +128,5 @@ function NotesField({
 				value={value}
 			/>
 		</Field>
-	);
-}
-
-export function FormButtons({
-	onCancel,
-	onRemove,
-	pending,
-	removeLabel,
-}: {
-	onCancel: () => void;
-	onRemove?: () => void;
-	pending: boolean;
-	removeLabel?: string;
-}) {
-	return (
-		<div className="flex flex-wrap gap-2">
-			<button className="btn btn-primary" disabled={pending} type="submit">
-				{pending ? "Saving…" : "Save"}
-			</button>
-			<button className="btn" onClick={onCancel} type="button">
-				Cancel
-			</button>
-			{onRemove ? (
-				<button
-					className="btn text-bad ml-auto"
-					disabled={pending}
-					onClick={onRemove}
-					type="button"
-				>
-					{removeLabel}
-				</button>
-			) : null}
-		</div>
 	);
 }

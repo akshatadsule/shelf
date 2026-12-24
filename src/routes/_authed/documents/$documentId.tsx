@@ -1,6 +1,5 @@
 import {
 	createFileRoute,
-	Link,
 	notFound,
 	useNavigate,
 	useRouter,
@@ -8,6 +7,7 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { BackLink } from "#/components/back-link.tsx";
 import { confirmAction } from "#/components/confirm-action.ts";
 import { EditDetailsForm } from "#/components/edit-details-form.tsx";
 import { AddFileForm, EditFileForm } from "#/components/file-form.tsx";
@@ -52,14 +52,6 @@ export const Route = createFileRoute("/_authed/documents/$documentId")({
 	component: DocumentPage,
 	notFoundComponent: DocumentNotFound,
 });
-
-function BackLink() {
-	return (
-		<Link className="text-soft text-sm hover:underline" to="/">
-			← All documents
-		</Link>
-	);
-}
 
 function DocumentNotFound() {
 	return (

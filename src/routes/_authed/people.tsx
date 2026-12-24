@@ -2,8 +2,11 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { BackLink } from "#/components/back-link.tsx";
 import { confirmAction } from "#/components/confirm-action.ts";
+import { EditRow } from "#/components/edit-row.tsx";
 import { FormError } from "#/components/form-error.tsx";
+import { Field, FormButtons } from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
 import {
 	createPersonFn,
@@ -20,165 +23,135 @@ export const Route = createFileRoute("/_authed/people")({
 
 function PeoplePage() {
 	const people = Route.useLoaderData();
+	const router = useRouter();
+	const createPerson = useServerFn(createPersonFn);
+	const updatePerson = useServerFn(updatePersonFn);
+	const deletePerson = useServerFn(deletePersonFn);
+	// The one open form: "add" or a person's id.
+	const [open, setOpen] = useState<string | null>(null);
+	const close = () => setOpen(null);
+	const toggle = (form: string) => setOpen(open === form ? null : form);
 
-	return (
-		<div className="flex flex-col gap-6">
-			<h1 className="text-2xl font-bold">People</h1>
-			{people.length === 0 ? (
-				<p>No people yet.</p>
-			) : (
-				<ul>
-					{people.map((person) => (
-						<PersonRow key={person.id} person={person} />
-					))}
-				</ul>
-			)}
-			<NewPersonForm />
-		</div>
-	);
-}
+	async function refresh() {
+		await router.invalidate();
+		close();
+	}
 
-function PersonFields({ person }: { person?: Person }) {
 	return (
 		<>
-			<label className="flex flex-col">
-				Name
-				<input
-					className="border p-1"
-					defaultValue={person?.name}
-					name="name"
-					required
-				/>
-			</label>
-			<label className="flex flex-col">
-				Sign-in email (optional)
-				<input
-					className="border p-1"
-					defaultValue={person?.email ?? ""}
-					name="email"
-					type="email"
-				/>
-			</label>
+			<BackLink />
+			<div className="mt-3 flex items-center gap-3">
+				<h1 className="mr-auto text-2xl font-semibold">People</h1>
+				<button
+					aria-expanded={open === "add"}
+					className="btn"
+					onClick={() => toggle("add")}
+					type="button"
+				>
+					Add person
+				</button>
+			</div>
+			<p className="text-soft mt-1 mb-5">
+				Everyone whose documents are kept in Shelf.
+			</p>
+			{open === "add" ? (
+				<div className="mb-7">
+					<PersonForm
+						onCancel={close}
+						onSave={async (fields) => {
+							await createPerson({ data: fields });
+							await refresh();
+						}}
+					/>
+				</div>
+			) : null}
+			{people.length === 0 ? <p>No people yet.</p> : null}
+			<ul>
+				{people.map((person) => (
+					<EditRow
+						detail={person.email}
+						key={person.id}
+						name={person.name}
+						onEdit={() => toggle(person.id)}
+						open={open === person.id}
+						suffix={person.isYou ? "(you)" : undefined}
+					>
+						<PersonForm
+							onCancel={close}
+							onRemove={async () => {
+								if (
+									confirmAction(
+										`Remove ${person.name} from the list of people?`
+									)
+								) {
+									await deletePerson({ data: { id: person.id } });
+									await refresh();
+								}
+							}}
+							onSave={async (fields) => {
+								await updatePerson({ data: { id: person.id, ...fields } });
+								await refresh();
+							}}
+							person={person}
+						/>
+					</EditRow>
+				))}
+			</ul>
 		</>
 	);
 }
 
-function readPersonFields(form: HTMLFormElement) {
-	const data = new FormData(form);
-	return {
-		name: String(data.get("name") ?? ""),
-		email: String(data.get("email") ?? ""),
-	};
+interface PersonFormProps {
+	onCancel: () => void;
+	onRemove?: () => Promise<unknown>;
+	onSave: (fields: { email: string; name: string }) => Promise<unknown>;
+	person?: Person;
 }
 
-function PersonRow({ person }: { person: Person }) {
-	const router = useRouter();
-	const updatePerson = useServerFn(updatePersonFn);
-	const deletePerson = useServerFn(deletePersonFn);
-	const [editing, setEditing] = useState(false);
+function PersonForm({ onCancel, onRemove, onSave, person }: PersonFormProps) {
 	const { error, pending, run } = useAction();
-
-	async function handleSave(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const fields = readPersonFields(event.currentTarget);
-		const saved = await run(async () => {
-			await updatePerson({ data: { id: person.id, ...fields } });
-			await router.invalidate();
-		});
-		if (saved) {
-			setEditing(false);
-		}
-	}
-
-	async function handleDelete() {
-		if (!confirmAction(`Remove ${person.name} from the list of people?`)) {
-			return;
-		}
-		await run(async () => {
-			await deletePerson({ data: { id: person.id } });
-			await router.invalidate();
-		});
-	}
-
-	if (editing) {
-		return (
-			<li className="border-t py-2">
-				<form className="flex flex-wrap items-end gap-2" onSubmit={handleSave}>
-					<PersonFields person={person} />
-					<button className="border px-2" disabled={pending} type="submit">
-						Save
-					</button>
-					<button
-						className="border px-2"
-						onClick={() => setEditing(false)}
-						type="button"
-					>
-						Cancel
-					</button>
-				</form>
-				<FormError error={error} />
-			</li>
-		);
-	}
-
-	return (
-		<li className="border-t py-2">
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="mr-auto">
-					{person.name}
-					{person.isYou ? " (you)" : ""}
-					{person.email ? ` - ${person.email}` : ""}
-				</span>
-				<button
-					className="border px-2"
-					onClick={() => setEditing(true)}
-					type="button"
-				>
-					Edit
-				</button>
-				<button
-					className="border px-2"
-					disabled={pending}
-					onClick={handleDelete}
-					type="button"
-				>
-					Delete
-				</button>
-			</div>
-			<FormError error={error} />
-		</li>
-	);
-}
-
-function NewPersonForm() {
-	const router = useRouter();
-	const createPerson = useServerFn(createPersonFn);
-	const { error, pending, run } = useAction();
+	const [name, setName] = useState(person?.name ?? "");
+	const [email, setEmail] = useState(person?.email ?? "");
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const form = event.currentTarget;
-		const created = await run(async () => {
-			await createPerson({ data: readPersonFields(form) });
-			await router.invalidate();
-		});
-		if (created) {
-			form.reset();
-		}
+		await run(() => onSave({ name, email }));
 	}
 
 	return (
-		<section className="flex flex-col gap-2">
-			<h2 className="text-xl font-bold">Add a person</h2>
-			<form className="flex max-w-md flex-col gap-2" onSubmit={handleSubmit}>
-				<PersonFields />
-				<div>
-					<button className="border px-2" disabled={pending} type="submit">
-						Add person
-					</button>
-				</div>
-				<FormError error={error} />
-			</form>
-		</section>
+		<form className="flex max-w-lg flex-col gap-5" onSubmit={handleSubmit}>
+			<Field label="Name">
+				<input
+					autoComplete="off"
+					className="field"
+					onChange={(event) => setName(event.target.value)}
+					required
+					value={name}
+				/>
+			</Field>
+			<div>
+				<Field label="Google email" optional>
+					<input
+						aria-describedby="email-hint"
+						autoComplete="off"
+						className="field"
+						onChange={(event) => setEmail(event.target.value)}
+						type="email"
+						value={email}
+					/>
+				</Field>
+				<p className="text-soft mt-1.5 text-sm" id="email-hint">
+					Puts their own documents first when they sign in. It doesn’t give them
+					access to Shelf.
+				</p>
+			</div>
+			<FormError error={error} />
+			<FormButtons
+				onCancel={onCancel}
+				onRemove={onRemove ? () => run(onRemove) : undefined}
+				pending={pending}
+				removeLabel="Remove person"
+			/>
+		</form>
 	);
 }

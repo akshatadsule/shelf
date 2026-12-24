@@ -1,12 +1,12 @@
 import {
 	createFileRoute,
-	Link,
 	useHydrated,
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AddDocumentForm } from "#/components/add-document-form.tsx";
+import { BackLink } from "#/components/back-link.tsx";
 import {
 	addVersionFn,
 	createDocumentFn,
@@ -42,9 +42,7 @@ function NewDocument() {
 
 	return (
 		<>
-			<Link className="text-soft text-sm hover:underline" to="/">
-				← All documents
-			</Link>
+			<BackLink />
 			<h1 className="mt-3 mb-5 text-2xl font-semibold">Add a document</h1>
 			<AddDocumentForm
 				documents={documents}
