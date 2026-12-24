@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { FindDocuments } from "#/components/find-documents.tsx";
 import type { Person } from "#/server/people.server.ts";
@@ -6,6 +6,7 @@ import { renderWithRouter } from "#/test/render-with-router.tsx";
 import { sampleDocument } from "#/test/sample-document.ts";
 
 const OPEN_IN_DRIVE = /in Drive$/u;
+const SHIFT_ENTER = /Shift\+Enter shows its details/u;
 const NOT_A_DRIVE_LINK = /That isn’t a link to a Google Drive file/u;
 
 const people: Person[] = [
@@ -62,10 +63,11 @@ afterEach(() => {
 });
 
 async function setup(show?: string, list = documents) {
-	renderWithRouter(
+	const view = renderWithRouter(
 		<FindDocuments documents={list} people={people} show={show} />
 	);
 	await screen.findByRole("heading", { level: 1 });
+	return view;
 }
 
 function search(text: string) {
@@ -150,6 +152,59 @@ test("Enter opens the best match in Drive", async () => {
 		"https://drive.google.com/file/d/fake-sam-passport/view",
 		"_blank",
 		"noopener,noreferrer"
+	);
+});
+
+test("arrow keys choose which result Enter opens", async () => {
+	const open = vi.spyOn(window, "open").mockReturnValue(null);
+	const scrollIntoView = vi.fn();
+	Element.prototype.scrollIntoView = scrollIntoView;
+	await setup();
+	const opened = () => open.mock.lastCall?.[0];
+	const box = search("passport");
+
+	fireEvent.keyDown(box, { key: "ArrowDown" });
+	expect(screen.getByRole("status")).toHaveTextContent(
+		"3 results. Selected: Old passport, Sam"
+	);
+	expect(scrollIntoView).toHaveBeenCalledOnce();
+	fireEvent.submit(box);
+	expect(opened()).toContain("fake-sam-expired");
+
+	// Stops at the last result.
+	fireEvent.keyDown(box, { key: "ArrowDown" });
+	fireEvent.keyDown(box, { key: "ArrowDown" });
+	fireEvent.submit(box);
+	expect(opened()).toContain("fake-alex-passport");
+
+	fireEvent.keyDown(box, { key: "ArrowUp" });
+	fireEvent.submit(box);
+	expect(opened()).toContain("fake-sam-expired");
+
+	// A new search starts from its best match again.
+	search("my passport");
+	fireEvent.submit(box);
+	expect(opened()).toContain("fake-sam-passport");
+});
+
+test("Shift+Enter opens the selected result's details", async () => {
+	const open = vi.spyOn(window, "open").mockReturnValue(null);
+	Element.prototype.scrollIntoView = vi.fn();
+	const { router } = await setup();
+	const box = search("passport");
+	fireEvent.keyDown(box, { key: "ArrowDown" });
+	// False: the default was prevented, so the form is not submitted.
+	expect(fireEvent.keyDown(box, { key: "Enter", shiftKey: true })).toBe(false);
+	await waitFor(() =>
+		expect(router.state.location.pathname).toBe("/documents/3")
+	);
+	expect(open).not.toHaveBeenCalled();
+});
+
+test("describes the search keys to screen readers", async () => {
+	await setup();
+	expect(screen.getByRole("searchbox")).toHaveAccessibleDescription(
+		SHIFT_ENTER
 	);
 });
 

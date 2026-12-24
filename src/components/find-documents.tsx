@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import { useRef, useState } from "react";
 import { DocumentRow } from "#/components/document-row.tsx";
 import { needsRenewal } from "#/lib/document-status.ts";
 import { driveFileUrl, parseDriveFileId } from "#/lib/drive-link.ts";
@@ -22,6 +22,9 @@ interface FindDocumentsProps {
 export function FindDocuments({ documents, people, show }: FindDocumentsProps) {
 	const navigate = useNavigate();
 	const [query, setQuery] = useState("");
+	const resultList = useRef<HTMLUListElement>(null);
+	// Null until someone uses the arrow keys; until then the best match applies.
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 
 	if (documents.length === 0) {
 		return (
@@ -49,6 +52,34 @@ export function FindDocuments({ documents, people, show }: FindDocumentsProps) {
 	const isLink = text.startsWith("https://");
 	const yourId = people.find((person) => person.isYou)?.id;
 	const results = text && !isLink ? searchDocuments(shown, text, yourId) : [];
+	const openDetails = ({ id }: DocumentSummary) =>
+		navigate({ to: "/documents/$documentId", params: { documentId: id } });
+	const selectedIndex = Math.max(
+		0,
+		results.findIndex(({ id }) => id === selectedId)
+	);
+
+	async function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+		const selected = results[selectedIndex];
+		if (event.key === "Enter" && event.shiftKey && selected) {
+			// Keeps the form from submitting, which would open the file.
+			event.preventDefault();
+			await openDetails(selected);
+			return;
+		}
+		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+		if (!step || results.length === 0 || event.nativeEvent.isComposing) {
+			return;
+		}
+		// Keeps the text cursor in place.
+		event.preventDefault();
+		const index = selectedIndex + step;
+		const next = results[index];
+		if (next) {
+			setSelectedId(next.id);
+			resultList.current?.children[index]?.scrollIntoView({ block: "nearest" });
+		}
+	}
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -58,18 +89,15 @@ export function FindDocuments({ documents, people, show }: FindDocumentsProps) {
 			}
 			return;
 		}
-		const [best] = results;
-		if (best?.current) {
+		const selected = results[selectedIndex];
+		if (selected?.current) {
 			window.open(
-				driveFileUrl(best.current.driveFileId),
+				driveFileUrl(selected.current.driveFileId),
 				"_blank",
 				"noopener,noreferrer"
 			);
-		} else if (best) {
-			await navigate({
-				to: "/documents/$documentId",
-				params: { documentId: best.id },
-			});
+		} else if (selected) {
+			await openDetails(selected);
 		}
 	}
 
@@ -79,16 +107,26 @@ export function FindDocuments({ documents, people, show }: FindDocumentsProps) {
 			<search>
 				<form onSubmit={handleSubmit}>
 					<input
+						aria-describedby="search-keys"
 						aria-label="Search documents or paste a Drive link"
 						autoComplete="off"
 						className="border-field placeholder:text-soft w-full rounded-lg border px-4 py-3 text-[17px]"
 						enterKeyHint="go"
-						onChange={(event) => setQuery(event.target.value)}
+						onChange={(event) => {
+							setQuery(event.target.value);
+							setSelectedId(null);
+						}}
+						onKeyDown={handleKeyDown}
 						placeholder="Search, or paste a Drive link"
 						type="search"
 						value={query}
 					/>
 				</form>
+				{/* Always here, so it is announced when the search box gets focus. */}
+				<p className="sr-only" id="search-keys">
+					Up and Down arrows choose a result. Enter opens its file in Drive.
+					Shift+Enter shows its details.
+				</p>
 			</search>
 			<nav
 				aria-label="Filter documents"
@@ -109,7 +147,12 @@ export function FindDocuments({ documents, people, show }: FindDocumentsProps) {
 			<div className="mt-6">
 				{isLink ? <PastedLink documents={documents} link={text} /> : null}
 				{text && !isLink ? (
-					<SearchResults filtered={Boolean(filter)} results={results} />
+					<SearchResults
+						filtered={Boolean(filter)}
+						listRef={resultList}
+						results={results}
+						selectedIndex={selectedIndex}
+					/>
 				) : null}
 				{text ? null : (
 					<BrowseList
@@ -181,15 +224,23 @@ function BrowseList({
 
 function SearchResults({
 	filtered,
+	listRef,
 	results,
+	selectedIndex,
 }: {
 	filtered: boolean;
+	listRef: RefObject<HTMLUListElement | null>;
 	results: DocumentSummary[];
+	selectedIndex: number;
 }) {
+	const selected = results[selectedIndex];
 	return (
 		<>
 			<p className="sr-only" role="status">
 				{results.length === 1 ? "1 result" : `${results.length} results`}
+				{selected
+					? `. Selected: ${selected.title}, ${selected.person ?? "Household"}`
+					: null}
 			</p>
 			{results.length === 0 ? (
 				<p className="text-soft">
@@ -209,11 +260,11 @@ function SearchResults({
 					) : null}
 				</p>
 			) : (
-				<ul>
+				<ul ref={listRef}>
 					{results.map((document, index) => (
 						<DocumentRow
 							document={document}
-							highlighted={index === 0}
+							highlighted={index === selectedIndex}
 							key={document.id}
 							showPerson
 						/>

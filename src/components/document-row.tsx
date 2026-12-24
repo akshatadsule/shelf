@@ -6,7 +6,8 @@ import type { DocumentSummary } from "#/server/documents.server.ts";
 
 interface DocumentRowProps {
 	document: DocumentSummary;
-	// The top search result, which Enter opens.
+	// The selected search result, which Enter opens. Darker than a row under
+	// the mouse.
 	highlighted?: boolean;
 	// Off when the row already sits under the person's name.
 	showPerson?: boolean;
@@ -22,10 +23,12 @@ export function DocumentRow({
 
 	return (
 		<li
-			className={`flex items-center gap-3.5 ${
+			// The highlight reaches into the page margin, so the text and buttons stay
+			// aligned with the other rows.
+			className={`flex items-center gap-3.5 border-t py-2.5 ${
 				highlighted
-					? "bg-accent-soft rounded-lg px-3.5 py-3"
-					: "border-line border-t py-2.5"
+					? "bg-accent-mid -mx-3.5 rounded-lg border-transparent px-3.5"
+					: "border-line hover:bg-fill hover:-mx-3.5 hover:rounded-lg hover:border-transparent hover:px-3.5"
 			}`}
 		>
 			<Link

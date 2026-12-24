@@ -41,7 +41,7 @@ function AuthedLayout() {
 	return (
 		<>
 			<header className="mb-3 flex items-center gap-3 py-4">
-				<Link className="mr-auto text-lg font-semibold" to="/">
+				<Link className="mr-auto text-3xl font-bold tracking-tight" to="/">
 					Shelf
 				</Link>
 				<Link className="btn btn-primary" to="/documents/new">
