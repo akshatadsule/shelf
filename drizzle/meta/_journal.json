@@ -15,6 +15,27 @@
       "when": 1798087621177,
       "tag": "0001_seed_document_types",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798092321804,
+      "tag": "0002_add_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798092322064,
+      "tag": "0003_backfill_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798092322352,
+      "tag": "0004_drop_document_person",
+      "breakpoints": true
     }
   ]
 }

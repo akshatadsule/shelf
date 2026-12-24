@@ -8,6 +8,7 @@ import {
 	addVersion,
 	createDocument,
 	createDocumentType,
+	createDocumentWithFile,
 	deleteDocument,
 	deleteDocumentType,
 	deleteVersion,
@@ -19,6 +20,7 @@ import {
 	updateVersion,
 } from "./documents.server.ts";
 import { ShelfError } from "./errors.ts";
+import { createPerson } from "./people.server.ts";
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 let db: Db;
@@ -158,10 +160,11 @@ describe("document types", () => {
 
 describe("documents", () => {
 	it("creates, reads, updates and deletes a document", async () => {
+		const person = await createPerson(db, { name: "Test Person", email: null });
 		const { id } = await createDocument(db, alex, {
 			title: "Test Person - Passport",
 			docType: "passport",
-			person: "Test Person",
+			personId: person.id,
 			tags: ["travel"],
 		});
 
@@ -173,6 +176,7 @@ describe("documents", () => {
 			docTypeLabel: expect.any(String),
 			docTypeReplaces: true,
 			person: "Test Person",
+			personId: person.id,
 			issuer: null,
 			tags: ["travel"],
 			restricted: false,
@@ -189,7 +193,7 @@ describe("documents", () => {
 		await updateDocument(db, alex, id, {
 			title: "Test Person - Renamed",
 			docType: "passport",
-			person: null,
+			personId: null,
 			issuer: "Test Issuer",
 			tags: [],
 		});
@@ -220,7 +224,7 @@ describe("documents", () => {
 					updateDocument(db, alex, id, {
 						title: "Test Doc",
 						docType: uniqueKey(),
-						person: null,
+						personId: null,
 						issuer: null,
 						tags: [],
 					})
@@ -233,6 +237,62 @@ describe("documents", () => {
 		expect((await rejection(deleteDocument(db, alex, randomUUID()))).code).toBe(
 			"NOT_FOUND"
 		);
+	});
+});
+
+describe("createDocumentWithFile", () => {
+	it("saves the document and its file together", async () => {
+		const driveFileId = fileId();
+		const { id } = await createDocumentWithFile(
+			db,
+			alex,
+			{ title: "Test Doc", docType: "passport" },
+			{ driveFileId, expiresOn: daysFromToday(100) }
+		);
+		expect(await getDocument(db, alex, id)).toMatchObject({
+			versionCount: 1,
+			current: { driveFileId, expiresOn: daysFromToday(100) },
+		});
+	});
+
+	it("leaves no document behind when the file is refused", async () => {
+		const existing = await newDocument();
+		const driveFileId = fileId();
+		await addVersion(db, alex, existing.id, { driveFileId });
+		const title = `Test Doc ${randomUUID()}`;
+		const document = { title, docType: "passport" };
+
+		const duplicate = await rejection(
+			createDocumentWithFile(db, alex, document, { driveFileId })
+		);
+		expect(duplicate.code).toBe("CONFLICT");
+		expect(duplicate.existingDocumentId).toBe(existing.id);
+
+		const badDates = await rejection(
+			createDocumentWithFile(db, alex, document, {
+				driveFileId: fileId(),
+				effectiveFrom: "2030-01-02",
+				expiresOn: "2030-01-01",
+			})
+		);
+		expect(badDates.code).toBe("INVALID");
+
+		expect(
+			(await listDocuments(db, alex)).some((doc) => doc.title === title)
+		).toBe(false);
+	});
+
+	it("refuses an unknown person", async () => {
+		const error = await rejection(
+			createDocumentWithFile(
+				db,
+				alex,
+				{ title: "Test Doc", docType: "passport", personId: randomUUID() },
+				{ driveFileId: fileId() }
+			)
+		);
+		expect(error.code).toBe("INVALID");
+		expect(error.message).toBe("Choose an existing person");
 	});
 });
 
@@ -373,7 +433,7 @@ describe("restricted documents", () => {
 					updateDocument(db, alex, doc.id, {
 						title: "Test Doc",
 						docType: "passport",
-						person: null,
+						personId: null,
 						issuer: null,
 						tags: [],
 					})

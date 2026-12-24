@@ -7,6 +7,7 @@ import {
 	primaryKey,
 	text,
 	timestamp,
+	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
 
@@ -20,13 +21,30 @@ export const documentTypes = pgTable("document_types", {
 	replaces: boolean().notNull(),
 });
 
+// The people documents belong to. Not every person signs in; a sign-in email
+// only links them to an account so the app knows who "you" are. It grants no
+// access: that is ALLOWED_EMAILS.
+export const people = pgTable(
+	"people",
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		name: text().notNull(),
+		email: text(),
+	},
+	(t) => [
+		uniqueIndex("people_name_unique").on(sql`lower(${t.name})`),
+		uniqueIndex("people_email_unique").on(sql`lower(${t.email})`),
+	]
+);
+
 export const documents = pgTable("documents", {
 	id: uuid().primaryKey().defaultRandom(),
 	title: text().notNull(),
 	docType: text()
 		.notNull()
 		.references(() => documentTypes.key),
-	person: text(),
+	// Null: the document belongs to the whole household.
+	personId: uuid().references(() => people.id),
 	issuer: text(),
 	tags: text().array().notNull().default(sql`'{}'::text[]`),
 	restricted: boolean().notNull().default(false),

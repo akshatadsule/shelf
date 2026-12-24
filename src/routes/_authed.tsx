@@ -46,6 +46,9 @@ function AuthedLayout() {
 				<Link className="underline" to="/">
 					Documents
 				</Link>
+				<Link className="underline" to="/people">
+					People
+				</Link>
 				<Link className="underline" to="/types">
 					Types
 				</Link>

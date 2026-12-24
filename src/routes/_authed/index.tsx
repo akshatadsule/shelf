@@ -46,7 +46,7 @@ function Home() {
 									</Link>
 								</td>
 								<td>{document.docTypeLabel}</td>
-								<td>{document.person ?? ""}</td>
+								<td>{document.person ?? "Household"}</td>
 								<td>{document.issuer ?? ""}</td>
 								<td>{document.tags.join(", ")}</td>
 								<td>{documentStatus(document)}</td>
