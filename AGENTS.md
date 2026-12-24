@@ -13,7 +13,12 @@ Before editing files for a substantial task:
 
 ## Project
 
-Shelf organizes a family's documents, which are stored in Google Drive. It uses TanStack Start, React 19, Tailwind CSS 4 and Nitro. The database, auth and Drive access model are not decided yet; ask before choosing one.
+Shelf organizes a family's documents, which are stored in Google Drive. It uses TanStack Start, React 19, Tailwind CSS 4 and Nitro. It uses Postgres through Drizzle, and Better Auth with Google sign-in. The Drive access model is not decided yet; ask before choosing one.
+
+- Server-only modules live in `src/server` and end in `.server.ts`, so the build refuses to bundle them for the browser. Read env vars through `env.server.ts`.
+- Attach `authMiddleware` from `src/server/auth-middleware.ts` to every server function that touches family data.
+- Change the schema in `src/db/schema.ts`, then run `pnpm db:generate` and commit the migration in `drizzle/`. Never edit a migration that has been applied; never edit `src/db/auth-schema.ts` by hand (`pnpm auth:generate`).
+- Tests that need a database use `createTestDb()` from `#/test/db.ts` and start with `// @vitest-environment node`.
 
 ## Before finishing a change
 
