@@ -106,10 +106,19 @@ describe("document types", () => {
 	it("creates, updates and deletes a type", async () => {
 		const key = uniqueKey();
 		await createDocumentType(db, { key, label: "Test Type", replaces: true });
-		await updateDocumentType(db, key, { label: "Renamed", replaces: false });
+		await updateDocumentType(db, key, {
+			label: "Renamed",
+			replaces: false,
+			defaultTags: ["school"],
+		});
 		expect(
 			(await listDocumentTypes(db)).find((type) => type.key === key)
-		).toEqual({ key, label: "Renamed", replaces: false });
+		).toEqual({
+			key,
+			label: "Renamed",
+			replaces: false,
+			defaultTags: ["school"],
+		});
 
 		await deleteDocumentType(db, key);
 		expect((await listDocumentTypes(db)).some((type) => type.key === key)).toBe(
@@ -139,7 +148,11 @@ describe("document types", () => {
 		expect(
 			(
 				await rejection(
-					updateDocumentType(db, uniqueKey(), { label: "X", replaces: true })
+					updateDocumentType(db, uniqueKey(), {
+						label: "X",
+						replaces: true,
+						defaultTags: [],
+					})
 				)
 			).code
 		).toBe("NOT_FOUND");

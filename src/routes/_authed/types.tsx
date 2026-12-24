@@ -6,8 +6,14 @@ import { BackLink } from "#/components/back-link.tsx";
 import { confirmAction } from "#/components/confirm-action.ts";
 import { EditRow } from "#/components/edit-row.tsx";
 import { FormError } from "#/components/form-error.tsx";
-import { Choice, Field, FormButtons } from "#/components/form-fields.tsx";
+import {
+	Choice,
+	DefaultTagsField,
+	Field,
+	FormButtons,
+} from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
+import { splitTags } from "#/lib/add-document.ts";
 import { hasLabel, newTypeKey } from "#/lib/document-types.ts";
 import {
 	createDocumentTypeFn,
@@ -48,6 +54,7 @@ function TypesPage() {
 				<ul>
 					{listed.map((type) => (
 						<EditRow
+							detail={type.defaultTags.join(", ")}
 							key={type.key}
 							name={type.label}
 							onEdit={() => toggle(type.key)}
@@ -119,7 +126,7 @@ function TypesPage() {
 interface TypeFormProps {
 	onCancel: () => void;
 	onRemove?: () => Promise<unknown>;
-	onSave: (fields: { label: string; replaces: boolean }) => Promise<unknown>;
+	onSave: (fields: Omit<DocumentType, "key">) => Promise<unknown>;
 	// The other types, whose names are taken.
 	others: DocumentType[];
 	type?: DocumentType;
@@ -130,6 +137,7 @@ function TypeForm({ onCancel, onRemove, onSave, others, type }: TypeFormProps) {
 	const labelInput = useRef<HTMLInputElement>(null);
 	const [label, setLabel] = useState(type?.label ?? "");
 	const [replaces, setReplaces] = useState(type?.replaces ?? true);
+	const [tags, setTags] = useState(type?.defaultTags.join(", ") ?? "");
 	const taken = hasLabel(others, label);
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -138,7 +146,7 @@ function TypeForm({ onCancel, onRemove, onSave, others, type }: TypeFormProps) {
 			labelInput.current?.focus();
 			return;
 		}
-		await run(() => onSave({ label, replaces }));
+		await run(() => onSave({ label, replaces, defaultTags: splitTags(tags) }));
 	}
 
 	return (
@@ -185,6 +193,7 @@ function TypeForm({ onCancel, onRemove, onSave, others, type }: TypeFormProps) {
 					</Choice>
 				</div>
 			</fieldset>
+			<DefaultTagsField onChange={setTags} value={tags} />
 			<FormError error={error} />
 			<FormButtons
 				onCancel={onCancel}

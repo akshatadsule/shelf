@@ -1,0 +1,1 @@
+ALTER TABLE "document_types" ADD COLUMN "default_tags" text[] DEFAULT '{}'::text[] NOT NULL;

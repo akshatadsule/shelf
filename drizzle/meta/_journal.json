@@ -36,6 +36,34 @@
       "when": 1798092322352,
       "tag": "0004_drop_document_person",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798141001574,
+      "tag": "0005_add_default_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798141001874,
+      "tag": "0006_seed_default_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798141281891,
+      "tag": "0007_backfill_default_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798141571096,
+      "tag": "0008_default_tags_first",
+      "breakpoints": true
     }
   ]
 }

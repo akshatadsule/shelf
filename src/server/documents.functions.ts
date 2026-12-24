@@ -50,6 +50,7 @@ const documentType = z.object({
 	key: z.string().trim().regex(DOCUMENT_TYPE_KEY),
 	label: requiredText,
 	replaces: z.boolean(),
+	defaultTags: tags,
 });
 
 const documentFields = z.object({
@@ -106,6 +107,7 @@ export const updateDocumentTypeFn = createServerFn({ method: "POST" })
 		updateDocumentType(db, data.key, {
 			label: data.label,
 			replaces: data.replaces,
+			defaultTags: data.defaultTags,
 		})
 	);
 

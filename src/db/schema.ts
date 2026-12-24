@@ -19,6 +19,9 @@ export const documentTypes = pgTable("document_types", {
 	label: text().notNull(),
 	// true: a new file supersedes the old one
 	replaces: boolean().notNull(),
+	// Filled in for new documents of this type. Changing them leaves existing
+	// documents alone.
+	defaultTags: text().array().notNull().default(sql`'{}'::text[]`),
 });
 
 // The people documents belong to. Not every person signs in; a sign-in email

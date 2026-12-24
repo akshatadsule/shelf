@@ -7,7 +7,12 @@ import {
 } from "#/lib/add-document.ts";
 import { sampleDocument } from "#/test/sample-document.ts";
 
-const passport = { key: "passport", label: "Passport", replaces: true };
+const passport = {
+	key: "passport",
+	label: "Passport",
+	replaces: true,
+	defaultTags: [],
+};
 const mine = { personId: "alex", person: "Alex" };
 const first = sampleDocument({ ...mine, id: "1", issuer: "Exampleland" });
 const second = sampleDocument({ ...mine, id: "2", issuer: "Samplonia" });
