@@ -10,3 +10,29 @@ Before editing files for a substantial task:
 - Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
+
+## Project
+
+Shelf organizes a family's documents, which are stored in Google Drive. It uses TanStack Start, React 19, Tailwind CSS 4 and Nitro. The database, auth and Drive access model are not decided yet; ask before choosing one.
+
+## Before finishing a change
+
+Run `pnpm check`, `pnpm typecheck` and `pnpm test`. Also run `pnpm build` after changing dependencies, routes or build config. `pnpm fix` corrects most lint and formatting errors.
+
+## Conventions
+
+- Use pnpm only.
+- Import from `src` with the `#/` alias.
+- Routes live in `src/routes`. Never edit `src/routeTree.gen.ts`; `pnpm dev` and `pnpm build` regenerate it.
+- Name tests `*.test.ts(x)` and keep them next to the code. Inside `src/routes`, prefix the file with `-` so the router ignores it.
+- The React Compiler is on, so don't add `useMemo`, `useCallback` or `memo` without a measured need.
+- Nitro is a pinned release candidate. Don't upgrade it as part of other work.
+
+## Family documents and secrets
+
+- Never log document contents, file names, OAuth tokens or personal details, and never put them in error messages or test fixtures. Use made-up data in tests.
+- Call Google Drive only from server code. Tokens and client secrets must never reach the browser.
+- Route loaders also run in the browser. Put secrets and Drive access inside server functions or server routes, and check the user's access in each one, not only in route guards.
+- Request the narrowest Google permissions that work.
+- Never delete, move or change sharing on Drive files without explicit confirmation from the person using the app.
+- Never put secrets in variables prefixed with `VITE_`; those are bundled for the browser. Add each new variable to `.env.example` with a placeholder.

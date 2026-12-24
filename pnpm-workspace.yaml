@@ -1,5 +1,4 @@
 allowBuilds:
-  esbuild: true
   lightningcss: true
-packages:
-  - .
+  # The prepare script installs the Git hooks instead.
+  lefthook: false

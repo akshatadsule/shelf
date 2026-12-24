@@ -1,0 +1,6 @@
+pre-commit:
+  jobs:
+    - name: biome
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      glob: "*.{js,jsx,mjs,ts,tsx,json,jsonc,css,md}"
+      stage_fixed: true
