@@ -6,6 +6,7 @@ import { needsRenewal } from "#/lib/document-status.ts";
 import { driveFileUrl, parseDriveFileId } from "#/lib/drive-link.ts";
 import {
 	findByDriveFile,
+	groupByFirstTag,
 	groupByPerson,
 	searchDocuments,
 } from "#/lib/find-documents.ts";
@@ -211,12 +212,33 @@ function BrowseList({
 			{groupByPerson(documents, people).map((group) => (
 				<section key={group.id}>
 					<h2 className="mb-1.5 font-semibold">{group.name}</h2>
+					<TaggedLists documents={group.documents} />
+				</section>
+			))}
+		</div>
+	);
+}
+
+// One person's documents, with a small divider above each tag's.
+function TaggedLists({ documents }: { documents: DocumentSummary[] }) {
+	const groups = groupByFirstTag(documents);
+	// Nothing is tagged, so a lone "Other" would say nothing.
+	const plain = groups.every(({ id }) => id === "");
+	return (
+		<div className="flex flex-col gap-3">
+			{groups.map((group) => (
+				<div key={group.id}>
+					{plain ? null : (
+						<h3 className="text-soft mb-1 text-xs font-medium uppercase">
+							{group.name}
+						</h3>
+					)}
 					<ul>
 						{group.documents.map((document) => (
 							<DocumentRow document={document} key={document.id} />
 						))}
 					</ul>
-				</section>
+				</div>
 			))}
 		</div>
 	);

@@ -6,6 +6,8 @@ import { renderWithRouter } from "#/test/render-with-router.tsx";
 import { sampleDocument } from "#/test/sample-document.ts";
 
 const OPEN_IN_DRIVE = /in Drive$/u;
+const SAM_IN_ORDER = /^Samid.*Visa.*State ID.*tax.*Tax return.*Other.*Receipt/u;
+const UNDIVIDED = /^HouseholdUntagged/u;
 const SHIFT_ENTER = /Shift\+Enter shows its details/u;
 const NOT_A_DRIVE_LINK = /That isn’t a link to a Google Drive file/u;
 
@@ -221,6 +223,28 @@ test("filters by person and by renewal", async () => {
 		"href",
 		"/?show=alex"
 	);
+});
+
+test("divides each person's documents by first tag", async () => {
+	const sam = { person: "Sam", personId: "sam" };
+	await setup(undefined, [
+		sampleDocument({ ...sam, id: "1", title: "Receipt" }),
+		sampleDocument({ ...sam, id: "2", title: "Tax return", tags: ["tax"] }),
+		sampleDocument({ ...sam, id: "3", title: "Visa", tags: ["id", "travel"] }),
+		sampleDocument({ ...sam, id: "4", title: "State ID", tags: ["ID"] }),
+		sampleDocument({ id: "5", title: "Untagged" }),
+	]);
+	const section = (name: string) =>
+		screen.getByRole("heading", { level: 2, name }).parentElement?.textContent;
+	expect(section("Sam")).toMatch(SAM_IN_ORDER);
+	expect(
+		screen
+			.getAllByRole("heading", { level: 3 })
+			.map((heading) => heading.textContent)
+	).toEqual(["id", "tax", "Other"]);
+	expect(screen.getAllByRole("listitem")).toHaveLength(5);
+	// No divider when nothing is tagged.
+	expect(section("Household")).toMatch(UNDIVIDED);
 });
 
 test("offers to widen a filtered search that finds nothing", async () => {

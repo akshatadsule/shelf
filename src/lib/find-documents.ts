@@ -97,6 +97,29 @@ export function groupByPerson(
 	].filter((group) => group.documents.length > 0);
 }
 
+// Splits one person's documents by their first tag, in alphabetical order, with
+// untagged ones last. Only the first tag counts, so each document is listed
+// once. Tags that differ only in case share a group.
+export function groupByFirstTag(documents: DocumentSummary[]): DocumentGroup[] {
+	const groups = new Map<string, DocumentGroup>();
+	const untagged: DocumentGroup = { id: "", name: "Other", documents: [] };
+	for (const document of documents) {
+		const [tag] = document.tags;
+		if (tag) {
+			const id = tag.toLowerCase();
+			const group = groups.get(id) ?? { id, name: tag, documents: [] };
+			group.documents.push(document);
+			groups.set(id, group);
+		} else {
+			untagged.documents.push(document);
+		}
+	}
+	return [
+		...[...groups.values()].sort((a, b) => a.id.localeCompare(b.id)),
+		untagged,
+	].filter((group) => group.documents.length > 0);
+}
+
 // The document that holds this file as its current, earlier or upcoming one.
 export function findByDriveFile(
 	documents: DocumentSummary[],
