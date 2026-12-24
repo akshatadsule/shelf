@@ -5,7 +5,7 @@ import { parseDriveFileId } from "#/lib/drive-link.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import type { DocumentSummary } from "#/server/documents.server.ts";
 
-// Inputs shared by the Add form and the document page.
+// Inputs and buttons shared by the forms.
 
 export interface FileValues {
 	driveFile: string;
@@ -175,5 +175,69 @@ export function IdNumberWarning({ texts }: { texts: string[] }) {
 				? "That looks like an ID or account number. Leave it out: it’s already in the file."
 				: null}
 		</p>
+	);
+}
+
+export function Choice({
+	checked,
+	children,
+	hint,
+	name,
+	onSelect,
+}: {
+	checked: boolean;
+	children: ReactNode;
+	hint?: string;
+	name: string;
+	onSelect: () => void;
+}) {
+	return (
+		<label className="flex cursor-pointer items-start gap-2.5">
+			<input
+				checked={checked}
+				className="accent-accent mt-1 size-4"
+				name={name}
+				onChange={onSelect}
+				required
+				type="radio"
+			/>
+			<span>
+				{children}
+				{hint ? <span className="text-soft block text-sm">{hint}</span> : null}
+			</span>
+		</label>
+	);
+}
+
+export function FormButtons({
+	onCancel,
+	onRemove,
+	pending,
+	removeLabel,
+}: {
+	onCancel: () => void;
+	onRemove?: () => void;
+	pending: boolean;
+	removeLabel?: string;
+}) {
+	return (
+		<div className="flex flex-wrap gap-2">
+			<button className="btn btn-primary" disabled={pending} type="submit">
+				{pending ? "Saving…" : "Save"}
+			</button>
+			<button className="btn" onClick={onCancel} type="button">
+				Cancel
+			</button>
+			{onRemove ? (
+				<button
+					className="btn text-bad ml-auto"
+					disabled={pending}
+					onClick={onRemove}
+					type="button"
+				>
+					{removeLabel}
+				</button>
+			) : null}
+		</div>
 	);
 }

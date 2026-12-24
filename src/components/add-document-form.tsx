@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import { useRef, useState } from "react";
 import { FormError } from "#/components/form-error.tsx";
 import type { FileValues } from "#/components/form-fields.tsx";
 import {
+	Choice,
 	DateFields,
 	DriveLinkField,
 	Field,
@@ -289,6 +290,7 @@ function MatchChoice({
 								: "It has no file yet."
 						}
 						key={document.id}
+						name="target"
 						onSelect={() => onChange(document.id)}
 					>
 						{only
@@ -298,40 +300,12 @@ function MatchChoice({
 				))}
 				<Choice
 					checked={target === SEPARATE}
+					name="target"
 					onSelect={() => onChange(SEPARATE)}
 				>
 					Keep it as a separate document
 				</Choice>
 			</div>
 		</fieldset>
-	);
-}
-
-function Choice({
-	checked,
-	children,
-	hint,
-	onSelect,
-}: {
-	checked: boolean;
-	children: ReactNode;
-	hint?: string;
-	onSelect: () => void;
-}) {
-	return (
-		<label className="flex cursor-pointer items-start gap-2.5">
-			<input
-				checked={checked}
-				className="accent-accent mt-1 size-4"
-				name="target"
-				onChange={onSelect}
-				required
-				type="radio"
-			/>
-			<span>
-				{children}
-				{hint ? <span className="text-soft block text-sm">{hint}</span> : null}
-			</span>
-		</label>
 	);
 }

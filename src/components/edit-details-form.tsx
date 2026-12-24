@@ -1,8 +1,11 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { FormButtons } from "#/components/file-form.tsx";
 import { FormError } from "#/components/form-error.tsx";
-import { Field, IdNumberWarning } from "#/components/form-fields.tsx";
+import {
+	Field,
+	FormButtons,
+	IdNumberWarning,
+} from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
 import { splitTags } from "#/lib/add-document.ts";
 import type {
