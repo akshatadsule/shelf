@@ -127,13 +127,20 @@ export const getDocumentFn = createServerFn({ method: "GET" })
 
 export const createDocumentFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(documentFields.extend({ version: newVersion }))
-	.handler(({ data: { version, ...fields }, context }) =>
+	.validator(
+		documentFields.extend({
+			// A type to create along with the document.
+			newType: documentType.optional(),
+			version: newVersion,
+		})
+	)
+	.handler(({ data: { newType, version, ...fields }, context }) =>
 		createDocumentWithFile(
 			db,
 			context.user.email,
 			fields,
-			toVersionInput(version)
+			toVersionInput(version),
+			newType
 		)
 	);
 

@@ -55,6 +55,8 @@ async function setup() {
 
 const NEWER = /This is the newer one/u;
 const GOES_TO_HISTORY = /will go into the history/u;
+const RENEWED = /^Renewed over time/u;
+const TYPE_TAKEN = /already a type with this name/u;
 const ISSUER = /^Issued by/u;
 const START = /^Valid from/u;
 const EXPIRES = /^Expires/u;
@@ -96,6 +98,39 @@ test("creates a separate document and shows a server error", async () => {
 		"That Drive file is already in the catalog"
 	);
 	expect(addVersionFn).not.toHaveBeenCalled();
+});
+
+test("adds a new type along with the document", async () => {
+	vi.mocked(createDocumentFn).mockResolvedValue({ id: existing.id });
+	await setup();
+	fill("Drive link", LINK);
+	fireEvent.click(screen.getByLabelText("Household"));
+	fill("What is it?", "+new");
+	fill("New type name", "passport");
+	save();
+	expect(screen.getByText(TYPE_TAKEN)).toBeVisible();
+	expect(createDocumentFn).not.toHaveBeenCalled();
+
+	fill("New type name", "School report");
+	const renewed = screen.getByRole("checkbox", { name: RENEWED });
+	expect(renewed).toBeChecked();
+	fireEvent.click(renewed);
+	expect(screen.getByLabelText("Name")).toHaveValue("School report");
+	save();
+
+	await waitFor(() =>
+		expect(createDocumentFn).toHaveBeenCalledExactlyOnceWith({
+			data: expect.objectContaining({
+				title: "School report",
+				docType: "school_report",
+				newType: {
+					key: "school_report",
+					label: "School report",
+					replaces: false,
+				},
+			}),
+		})
+	);
 });
 
 test("adds a newer file to the matching document", async () => {

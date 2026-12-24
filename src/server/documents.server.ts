@@ -403,15 +403,19 @@ export async function createDocument(
 	return row;
 }
 
-// Saves a document and its first file together, so a refused file never leaves
-// an empty document behind.
+// Saves a document, its first file and its type, if that is new, together. A
+// refused file never leaves an empty document or an unused type behind.
 export async function createDocumentWithFile(
 	db: Db,
 	viewer: string,
 	document: DocumentInput,
-	version: VersionInput
+	version: VersionInput,
+	newType?: DocumentTypeInput
 ): Promise<{ id: string }> {
 	return await db.transaction(async (tx) => {
+		if (newType) {
+			await createDocumentType(tx, newType);
+		}
 		const { id } = await createDocument(tx, viewer, document);
 		await addVersion(tx, viewer, id, version);
 		return { id };

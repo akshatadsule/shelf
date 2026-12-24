@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { FormEvent } from "react";
+import type { FormEvent, RefObject } from "react";
 import { useRef, useState } from "react";
 import { FormError } from "#/components/form-error.tsx";
 import type { FileValues } from "#/components/form-fields.tsx";
@@ -17,6 +17,7 @@ import {
 	splitTags,
 	suggestTitle,
 } from "#/lib/add-document.ts";
+import { hasLabel, newTypeKey } from "#/lib/document-types.ts";
 import { parseDriveFileId } from "#/lib/drive-link.ts";
 import { findByDriveFile, youFirst } from "#/lib/find-documents.ts";
 import type {
@@ -28,6 +29,8 @@ import type { Person } from "#/server/people.server.ts";
 export interface NewDocumentValues {
 	docType: string;
 	issuer: string;
+	// Set when docType doesn't exist yet and is saved with the document.
+	newType?: DocumentType;
 	personId: string;
 	tags: string[];
 	title: string;
@@ -46,6 +49,8 @@ interface AddDocumentFormProps {
 }
 
 const HOUSEHOLD = "household";
+// Can't be a type's key.
+const NEW_TYPE = "+new";
 
 export function AddDocumentForm({
 	documents,
@@ -60,6 +65,9 @@ export function AddDocumentForm({
 	const [link, setLink] = useState(driveLink);
 	const [who, setWho] = useState<string>();
 	const [docType, setDocType] = useState("");
+	const typeInput = useRef<HTMLInputElement>(null);
+	const [newLabel, setNewLabel] = useState("");
+	const [newReplaces, setNewReplaces] = useState(true);
 	const [issuer, setIssuer] = useState("");
 	const [effectiveFrom, setEffectiveFrom] = useState("");
 	const [expiresOn, setExpiresOn] = useState("");
@@ -74,7 +82,16 @@ export function AddDocumentForm({
 	const existing = driveFileId
 		? findByDriveFile(documents, driveFileId)
 		: undefined;
-	const type = types.find(({ key }) => key === docType);
+	const newType =
+		docType === NEW_TYPE
+			? {
+					key: newTypeKey(newLabel, types),
+					label: newLabel.trim(),
+					replaces: newReplaces,
+				}
+			: undefined;
+	const labelTaken = newType !== undefined && hasLabel(types, newType.label);
+	const type = newType ?? types.find(({ key }) => key === docType);
 	const matches = findMatches(documents, {
 		issuer,
 		personId: who === HOUSEHOLD ? null : who,
@@ -94,13 +111,18 @@ export function AddDocumentForm({
 			linkInput.current?.focus();
 			return;
 		}
+		if (labelTaken) {
+			typeInput.current?.focus();
+			return;
+		}
 		const version = { driveFile: link, effectiveFrom, expiresOn, notes };
 		await run(() =>
 			replaced
 				? onAddVersion({ documentId: replaced.id, ...version })
 				: onCreate({
 						title,
-						docType,
+						docType: type?.key ?? "",
+						newType,
 						personId: !who || who === HOUSEHOLD ? "" : who,
 						issuer,
 						tags: splitTags(tags),
@@ -171,6 +193,7 @@ export function AddDocumentForm({
 								{label}
 							</option>
 						))}
+						<option value={NEW_TYPE}>Add a new type…</option>
 					</select>
 				</Field>
 				<Field label="Issued by" optional>
@@ -191,6 +214,17 @@ export function AddDocumentForm({
 					))}
 				</datalist>
 			</div>
+
+			{newType ? (
+				<NewTypeFields
+					inputRef={typeInput}
+					label={newLabel}
+					onLabel={setNewLabel}
+					onReplaces={setNewReplaces}
+					replaces={newReplaces}
+					taken={labelTaken}
+				/>
+			) : null}
 
 			{matches.documents.length > 0 ? (
 				<MatchChoice
@@ -247,7 +281,12 @@ export function AddDocumentForm({
 			</details>
 
 			<IdNumberWarning
-				texts={[issuer, notes, ...(replaced ? [] : [title, tags])]}
+				texts={[
+					issuer,
+					notes,
+					newType?.label ?? "",
+					...(replaced ? [] : [title, tags]),
+				]}
 			/>
 			<FormError error={error} />
 			<div>
@@ -256,6 +295,70 @@ export function AddDocumentForm({
 				</button>
 			</div>
 		</form>
+	);
+}
+
+function NewTypeFields({
+	inputRef,
+	label,
+	onLabel,
+	onReplaces,
+	replaces,
+	taken,
+}: {
+	inputRef: RefObject<HTMLInputElement | null>;
+	label: string;
+	onLabel: (label: string) => void;
+	onReplaces: (replaces: boolean) => void;
+	replaces: boolean;
+	// True when another type already has this name.
+	taken: boolean;
+}) {
+	return (
+		<div className="bg-fill flex flex-col gap-3.5 rounded-lg px-4 py-3.5">
+			<div>
+				<Field label="New type name">
+					<input
+						aria-describedby="new-type-message"
+						aria-invalid={taken}
+						autoComplete="off"
+						className="field"
+						onChange={(event) => onLabel(event.target.value)}
+						// Spaces alone are not a name.
+						pattern=".*\S.*"
+						ref={inputRef}
+						required
+						value={label}
+					/>
+				</Field>
+				<p
+					className="text-bad mt-1.5 text-sm empty:hidden"
+					id="new-type-message"
+					role="status"
+				>
+					{taken
+						? "There is already a type with this name. Choose it from the list."
+						: null}
+				</p>
+			</div>
+			<label className="flex cursor-pointer items-start gap-2.5">
+				<input
+					aria-describedby="new-type-hint"
+					checked={replaces}
+					className="accent-accent mt-1 size-4"
+					onChange={(event) => onReplaces(event.target.checked)}
+					type="checkbox"
+				/>
+				<span>
+					Renewed over time
+					<span className="text-soft block text-sm" id="new-type-hint">
+						{replaces
+							? "A newer file replaces the older one, like a passport."
+							: "Every file is kept as a separate document, like a receipt."}
+					</span>
+				</span>
+			</label>
+		</div>
 	);
 }
 

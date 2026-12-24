@@ -282,6 +282,35 @@ describe("createDocumentWithFile", () => {
 		).toBe(false);
 	});
 
+	it("saves a new type only when the document is saved", async () => {
+		const key = uniqueKey();
+		const document = { title: "Test Doc", docType: key };
+		const type = { key, label: "New Type", replaces: false };
+		const driveFileId = fileId();
+		await addVersion(db, alex, (await newDocument()).id, { driveFileId });
+		const hasType = async () =>
+			(await listDocumentTypes(db)).some((saved) => saved.key === key);
+
+		await rejection(
+			createDocumentWithFile(db, alex, document, { driveFileId }, type)
+		);
+		expect(await hasType()).toBe(false);
+
+		const { id } = await createDocumentWithFile(
+			db,
+			alex,
+			document,
+			{ driveFileId: fileId() },
+			type
+		);
+		expect(await hasType()).toBe(true);
+		expect(await getDocument(db, alex, id)).toMatchObject({
+			docType: key,
+			docTypeLabel: "New Type",
+			docTypeReplaces: false,
+		});
+	});
+
 	it("refuses an unknown person", async () => {
 		const error = await rejection(
 			createDocumentWithFile(
