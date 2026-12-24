@@ -14,7 +14,7 @@ import {
 } from "#/server/documents.functions.ts";
 import type { DocumentType } from "#/server/documents.server.ts";
 
-export const Route = createFileRoute("/types")({
+export const Route = createFileRoute("/_authed/types")({
 	loader: () => listDocumentTypesFn(),
 	component: TypesPage,
 });

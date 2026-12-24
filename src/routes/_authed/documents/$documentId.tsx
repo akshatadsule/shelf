@@ -30,7 +30,7 @@ import { isShelfError } from "#/server/errors.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-export const Route = createFileRoute("/documents/$documentId")({
+export const Route = createFileRoute("/_authed/documents/$documentId")({
 	loader: async ({ params: { documentId } }) => {
 		if (!UUID.test(documentId)) {
 			throw notFound();

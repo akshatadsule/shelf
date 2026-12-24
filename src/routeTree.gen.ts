@@ -9,31 +9,43 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as TypesRouteImport } from './routes/types'
-import { Route as DocumentsDocumentIdRouteImport } from './routes/documents/$documentId'
-import { Route as DocumentsNewRouteImport } from './routes/documents/new'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedTypesRouteImport } from './routes/_authed/types'
+import { Route as AuthedDocumentsDocumentIdRouteImport } from './routes/_authed/documents/$documentId'
+import { Route as AuthedDocumentsNewRouteImport } from './routes/_authed/documents/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const TypesRoute = TypesRouteImport.update({
+const AuthedTypesRoute = AuthedTypesRouteImport.update({
   id: '/types',
   path: '/types',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const DocumentsDocumentIdRoute = DocumentsDocumentIdRouteImport.update({
-  id: '/documents/$documentId',
-  path: '/documents/$documentId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocumentsNewRoute = DocumentsNewRouteImport.update({
+const AuthedDocumentsDocumentIdRoute =
+  AuthedDocumentsDocumentIdRouteImport.update({
+    id: '/documents/$documentId',
+    path: '/documents/$documentId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedDocumentsNewRoute = AuthedDocumentsNewRouteImport.update({
   id: '/documents/new',
   path: '/documents/new',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -42,80 +54,108 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/types': typeof TypesRoute
-  '/documents/$documentId': typeof DocumentsDocumentIdRoute
-  '/documents/new': typeof DocumentsNewRoute
+  '/': typeof AuthedIndexRoute
+  '/login': typeof LoginRoute
+  '/types': typeof AuthedTypesRoute
+  '/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
+  '/documents/new': typeof AuthedDocumentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/types': typeof TypesRoute
-  '/documents/$documentId': typeof DocumentsDocumentIdRoute
-  '/documents/new': typeof DocumentsNewRoute
+  '/login': typeof LoginRoute
+  '/types': typeof AuthedTypesRoute
+  '/': typeof AuthedIndexRoute
+  '/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
+  '/documents/new': typeof AuthedDocumentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/types': typeof TypesRoute
-  '/documents/$documentId': typeof DocumentsDocumentIdRoute
-  '/documents/new': typeof DocumentsNewRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_authed/types': typeof AuthedTypesRoute
+  '/_authed/': typeof AuthedIndexRoute
+  '/_authed/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
+  '/_authed/documents/new': typeof AuthedDocumentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/types' | '/documents/$documentId' | '/documents/new' | '/api/auth/$'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    '/' | '/types' | '/documents/$documentId' | '/documents/new' | '/api/auth/$'
-  id:
-    | '__root__'
     | '/'
+    | '/login'
     | '/types'
     | '/documents/$documentId'
     | '/documents/new'
     | '/api/auth/$'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/login'
+    | '/types'
+    | '/'
+    | '/documents/$documentId'
+    | '/documents/new'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/_authed'
+    | '/login'
+    | '/_authed/types'
+    | '/_authed/'
+    | '/_authed/documents/$documentId'
+    | '/_authed/documents/new'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  TypesRoute: typeof TypesRoute
-  DocumentsDocumentIdRoute: typeof DocumentsDocumentIdRoute
-  DocumentsNewRoute: typeof DocumentsNewRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
+  LoginRoute: typeof LoginRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/': {
+      id: '/_authed/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/types': {
-      id: '/types'
+    '/_authed/types': {
+      id: '/_authed/types'
       path: '/types'
       fullPath: '/types'
-      preLoaderRoute: typeof TypesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedTypesRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/documents/$documentId': {
-      id: '/documents/$documentId'
+    '/_authed/documents/$documentId': {
+      id: '/_authed/documents/$documentId'
       path: '/documents/$documentId'
       fullPath: '/documents/$documentId'
-      preLoaderRoute: typeof DocumentsDocumentIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedDocumentsDocumentIdRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/documents/new': {
-      id: '/documents/new'
+    '/_authed/documents/new': {
+      id: '/_authed/documents/new'
       path: '/documents/new'
       fullPath: '/documents/new'
-      preLoaderRoute: typeof DocumentsNewRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedDocumentsNewRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -127,11 +167,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthedRouteChildren {
+  AuthedTypesRoute: typeof AuthedTypesRoute
+  AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedDocumentsDocumentIdRoute: typeof AuthedDocumentsDocumentIdRoute
+  AuthedDocumentsNewRoute: typeof AuthedDocumentsNewRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedTypesRoute: AuthedTypesRoute,
+  AuthedIndexRoute: AuthedIndexRoute,
+  AuthedDocumentsDocumentIdRoute: AuthedDocumentsDocumentIdRoute,
+  AuthedDocumentsNewRoute: AuthedDocumentsNewRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  TypesRoute: TypesRoute,
-  DocumentsDocumentIdRoute: DocumentsDocumentIdRoute,
-  DocumentsNewRoute: DocumentsNewRoute,
+  AuthedRoute: AuthedRouteWithChildren,
+  LoginRoute: LoginRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

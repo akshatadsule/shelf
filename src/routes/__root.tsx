@@ -2,7 +2,6 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import {
 	createRootRoute,
 	HeadContent,
-	Link,
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
@@ -43,20 +42,7 @@ export const Route = createRootRoute({
 function RootLayout() {
 	return (
 		<div className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
-			<nav className="flex gap-4 border-b pb-2">
-				<Link className="font-bold" to="/">
-					Shelf
-				</Link>
-				<Link className="underline" to="/">
-					Documents
-				</Link>
-				<Link className="underline" to="/types">
-					Types
-				</Link>
-			</nav>
-			<main>
-				<Outlet />
-			</main>
+			<Outlet />
 		</div>
 	);
 }
