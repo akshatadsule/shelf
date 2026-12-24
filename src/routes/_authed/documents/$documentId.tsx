@@ -31,6 +31,9 @@ import { listPeopleFn } from "#/server/people.functions.ts";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 export const Route = createFileRoute("/_authed/documents/$documentId")({
+	// Not checkOnVisit: going from one document to another counts as staying on
+	// this route, and must check for changes too.
+	shouldReload: ({ preload }) => (preload ? undefined : true),
 	loader: async ({ params: { documentId } }) => {
 		if (!UUID.test(documentId)) {
 			throw notFound();
@@ -100,6 +103,8 @@ function DocumentView() {
 			return;
 		}
 		await deleteDocument({ data: { id: document.id } });
+		// The list in memory still has the deleted document.
+		router.clearCache();
 		await navigate({ to: "/" });
 	}
 

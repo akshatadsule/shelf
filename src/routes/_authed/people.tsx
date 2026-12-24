@@ -8,6 +8,7 @@ import { EditRow } from "#/components/edit-row.tsx";
 import { FormError } from "#/components/form-error.tsx";
 import { Field, FormButtons } from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
+import { checkOnVisit } from "#/lib/check-on-visit.ts";
 import {
 	createPersonFn,
 	deletePersonFn,
@@ -17,6 +18,7 @@ import {
 import type { Person } from "#/server/people.server.ts";
 
 export const Route = createFileRoute("/_authed/people")({
+	shouldReload: checkOnVisit,
 	loader: () => listPeopleFn(),
 	component: PeoplePage,
 });

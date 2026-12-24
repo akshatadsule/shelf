@@ -3,10 +3,12 @@ import {
 	useHydrated,
 	useLocation,
 	useNavigate,
+	useRouter,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AddDocumentForm } from "#/components/add-document-form.tsx";
 import { BackLink } from "#/components/back-link.tsx";
+import { checkOnVisit } from "#/lib/check-on-visit.ts";
 import {
 	addVersionFn,
 	createDocumentFn,
@@ -16,6 +18,7 @@ import {
 import { listPeopleFn } from "#/server/people.functions.ts";
 
 export const Route = createFileRoute("/_authed/documents/new")({
+	shouldReload: checkOnVisit,
 	loader: async () => {
 		const [documents, people, types] = await Promise.all([
 			listDocumentsFn(),
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/_authed/documents/new")({
 function NewDocument() {
 	const { documents, people, types } = Route.useLoaderData();
 	const navigate = useNavigate();
+	const router = useRouter();
 	const createDocument = useServerFn(createDocumentFn);
 	const addVersion = useServerFn(addVersionFn);
 	// The server can't see navigation state, so wait for hydration to use it.
@@ -37,8 +41,11 @@ function NewDocument() {
 	const pasted = useLocation({ select: ({ state }) => state.driveLink });
 	const driveLink = (hydrated && pasted) || "";
 
-	const open = (documentId: string) =>
-		navigate({ to: "/documents/$documentId", params: { documentId } });
+	async function openSaved(documentId: string) {
+		// Pages in memory don't have what was just saved.
+		router.clearCache();
+		await navigate({ to: "/documents/$documentId", params: { documentId } });
+	}
 
 	return (
 		<>
@@ -50,11 +57,11 @@ function NewDocument() {
 				key={driveLink}
 				onAddVersion={async (version) => {
 					await addVersion({ data: version });
-					await open(version.documentId);
+					await openSaved(version.documentId);
 				}}
 				onCreate={async (document) => {
 					const { id } = await createDocument({ data: document });
-					await open(id);
+					await openSaved(id);
 				}}
 				people={people}
 				types={types}

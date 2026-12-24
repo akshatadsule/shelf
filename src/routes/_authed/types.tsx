@@ -14,6 +14,7 @@ import {
 } from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
 import { splitTags } from "#/lib/add-document.ts";
+import { checkOnVisit } from "#/lib/check-on-visit.ts";
 import { hasLabel, newTypeKey } from "#/lib/document-types.ts";
 import {
 	createDocumentTypeFn,
@@ -24,6 +25,7 @@ import {
 import type { DocumentType } from "#/server/documents.server.ts";
 
 export const Route = createFileRoute("/_authed/types")({
+	shouldReload: checkOnVisit,
 	loader: () => listDocumentTypesFn(),
 	component: TypesPage,
 });
