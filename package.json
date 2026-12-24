@@ -6,13 +6,13 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
     "build": "vite build",
-    "preview": "vite preview",
+    "check": "biome check",
+    "dev": "vite dev --port 3000",
     "format": "biome format",
+    "generate-routes": "vite build",
     "lint": "biome lint",
-    "check": "biome check"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
