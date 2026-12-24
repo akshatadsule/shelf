@@ -43,7 +43,20 @@ async function setup() {
 	vi.spyOn(Route, "useLoaderData").mockReturnValue({
 		documents: [existing],
 		people: [{ id: personId, name: "Alex", email: null, isYou: false }],
-		types: [{ key: "passport", label: "Passport", replaces: true }],
+		types: [
+			{
+				key: "passport",
+				label: "Passport",
+				replaces: true,
+				defaultTags: ["id"],
+			},
+			{
+				key: "tax_return",
+				label: "Tax return",
+				replaces: false,
+				defaultTags: ["tax"],
+			},
+		],
 	});
 	const NewDocument = Route.options.component;
 	if (!NewDocument) {
@@ -53,6 +66,8 @@ async function setup() {
 	await screen.findByRole("heading", { name: "Add a document" });
 }
 
+const TAGS = /^Tags/u;
+const DEFAULT_TAGS = /^Default tags/u;
 const NEWER = /This is the newer one/u;
 const GOES_TO_HISTORY = /will go into the history/u;
 const RENEWED = /^Renewed over time/u;
@@ -84,7 +99,7 @@ test("creates a separate document and shows a server error", async () => {
 				docType: "passport",
 				personId,
 				issuer: "Samplonia",
-				tags: [],
+				tags: ["id"],
 				version: {
 					driveFile: LINK,
 					effectiveFrom: "",
@@ -98,6 +113,19 @@ test("creates a separate document and shows a server error", async () => {
 		"That Drive file is already in the catalog"
 	);
 	expect(addVersionFn).not.toHaveBeenCalled();
+});
+
+test("tags follow the type until someone edits them", async () => {
+	await setup();
+	fill("What is it?", "passport");
+	expect(screen.getByLabelText(TAGS)).toHaveValue("id");
+	fill("What is it?", "tax_return");
+	expect(screen.getByLabelText(TAGS)).toHaveValue("tax");
+
+	// Removing the defaults sticks, even when the type changes.
+	fill(TAGS, "");
+	fill("What is it?", "passport");
+	expect(screen.getByLabelText(TAGS)).toHaveValue("");
 });
 
 test("adds a new type along with the document", async () => {
@@ -116,6 +144,7 @@ test("adds a new type along with the document", async () => {
 	expect(renewed).toBeChecked();
 	fireEvent.click(renewed);
 	expect(screen.getByLabelText("Name")).toHaveValue("School report");
+	fill(DEFAULT_TAGS, "school");
 	save();
 
 	await waitFor(() =>
@@ -123,10 +152,12 @@ test("adds a new type along with the document", async () => {
 			data: expect.objectContaining({
 				title: "School report",
 				docType: "school_report",
+				tags: ["school"],
 				newType: {
 					key: "school_report",
 					label: "School report",
 					replaces: false,
+					defaultTags: ["school"],
 				},
 			}),
 		})

@@ -21,6 +21,7 @@ vi.mock("#/server/documents.functions.ts", () => ({
 }));
 
 const SEPARATE = /^Keep it as a separate document/u;
+const DEFAULT_TAGS = /^Default tags/u;
 const REPLACES = /^It replaces the older one/u;
 
 afterEach(() => {
@@ -30,8 +31,8 @@ afterEach(() => {
 
 async function setup() {
 	vi.spyOn(Route, "useLoaderData").mockReturnValue([
-		{ key: "passport", label: "Passport", replaces: true },
-		{ key: "receipt", label: "Receipt", replaces: false },
+		{ key: "passport", label: "Passport", replaces: true, defaultTags: ["id"] },
+		{ key: "receipt", label: "Receipt", replaces: false, defaultTags: [] },
 	]);
 	const TypesPage = Route.options.component;
 	if (!TypesPage) {
@@ -49,6 +50,10 @@ function fillName(value: string) {
 	fireEvent.change(screen.getByLabelText("Name"), { target: { value } });
 }
 
+function fillTags(value: string) {
+	fireEvent.change(screen.getByLabelText(DEFAULT_TAGS), { target: { value } });
+}
+
 test("adds a type with a key made from its name, unless the name is taken", async () => {
 	await setup();
 	click("Add type");
@@ -61,10 +66,16 @@ test("adds a type with a key made from its name, unless the name is taken", asyn
 
 	fillName("School report");
 	fireEvent.click(screen.getByRole("radio", { name: SEPARATE }));
+	fillTags("school, , kids ");
 	click("Save");
 	await waitFor(() =>
 		expect(createDocumentTypeFn).toHaveBeenCalledExactlyOnceWith({
-			data: { key: "school_report", label: "School report", replaces: false },
+			data: {
+				key: "school_report",
+				label: "School report",
+				replaces: false,
+				defaultTags: ["school", "kids"],
+			},
 		})
 	);
 });
@@ -79,7 +90,32 @@ test("renames a type without changing its key", async () => {
 
 	await waitFor(() =>
 		expect(updateDocumentTypeFn).toHaveBeenCalledExactlyOnceWith({
-			data: { key: "receipt", label: "Proof of purchase", replaces: true },
+			data: {
+				key: "receipt",
+				label: "Proof of purchase",
+				replaces: true,
+				defaultTags: [],
+			},
+		})
+	);
+});
+
+test("shows and changes a type's default tags", async () => {
+	await setup();
+	expect(screen.getByText("id")).toBeVisible();
+	click("Edit Passport");
+	expect(screen.getByLabelText(DEFAULT_TAGS)).toHaveValue("id");
+	fillTags("id, travel");
+	click("Save");
+
+	await waitFor(() =>
+		expect(updateDocumentTypeFn).toHaveBeenCalledExactlyOnceWith({
+			data: {
+				key: "passport",
+				label: "Passport",
+				replaces: true,
+				defaultTags: ["id", "travel"],
+			},
 		})
 	);
 });

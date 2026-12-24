@@ -6,6 +6,7 @@ import type { FileValues } from "#/components/form-fields.tsx";
 import {
 	Choice,
 	DateFields,
+	DefaultTagsField,
 	DriveLinkField,
 	Field,
 	IdNumberWarning,
@@ -68,10 +69,12 @@ export function AddDocumentForm({
 	const typeInput = useRef<HTMLInputElement>(null);
 	const [newLabel, setNewLabel] = useState("");
 	const [newReplaces, setNewReplaces] = useState(true);
+	const [newTags, setNewTags] = useState("");
 	const [issuer, setIssuer] = useState("");
 	const [effectiveFrom, setEffectiveFrom] = useState("");
 	const [expiresOn, setExpiresOn] = useState("");
-	const [tags, setTags] = useState("");
+	// Null until someone edits the tags; until then they follow the type.
+	const [ownTags, setOwnTags] = useState<string | null>(null);
 	const [notes, setNotes] = useState("");
 	// Null until someone types a name; until then it follows the type.
 	const [ownTitle, setOwnTitle] = useState<string | null>(null);
@@ -88,6 +91,7 @@ export function AddDocumentForm({
 					key: newTypeKey(newLabel, types),
 					label: newLabel.trim(),
 					replaces: newReplaces,
+					defaultTags: splitTags(newTags),
 				}
 			: undefined;
 	const labelTaken = newType !== undefined && hasLabel(types, newType.label);
@@ -100,6 +104,7 @@ export function AddDocumentForm({
 	const target = ownTarget ?? matches.suggested;
 	const replaced = matches.documents.find(({ id }) => id === target);
 	const title = ownTitle ?? suggestTitle(issuer, type?.label ?? "");
+	const tags = ownTags ?? type?.defaultTags.join(", ") ?? "";
 	const currentFrom = replaced?.current?.effectiveFrom ?? null;
 	const issuers = [
 		...new Set(documents.flatMap((document) => document.issuer ?? [])),
@@ -221,7 +226,9 @@ export function AddDocumentForm({
 					label={newLabel}
 					onLabel={setNewLabel}
 					onReplaces={setNewReplaces}
+					onTags={setNewTags}
 					replaces={newReplaces}
+					tags={newTags}
 					taken={labelTaken}
 				/>
 			) : null}
@@ -256,7 +263,7 @@ export function AddDocumentForm({
 
 			<details>
 				<summary className="text-soft cursor-pointer">
-					{replaced ? "Add notes" : "Add tags or notes"}
+					{replaced ? "Add notes" : tagsSummary(tags)}
 				</summary>
 				<div className="mt-3 flex flex-col gap-4">
 					{replaced ? null : (
@@ -264,7 +271,7 @@ export function AddDocumentForm({
 							<input
 								autoComplete="off"
 								className="field"
-								onChange={(event) => setTags(event.target.value)}
+								onChange={(event) => setOwnTags(event.target.value)}
 								value={tags}
 							/>
 						</Field>
@@ -284,7 +291,7 @@ export function AddDocumentForm({
 				texts={[
 					issuer,
 					notes,
-					newType?.label ?? "",
+					...(newType ? [newType.label, newTags] : []),
 					...(replaced ? [] : [title, tags]),
 				]}
 			/>
@@ -298,19 +305,30 @@ export function AddDocumentForm({
 	);
 }
 
+// Names the tags, since the type fills them in while the section is closed.
+function tagsSummary(tags: string) {
+	return tags.trim()
+		? `Add tags or notes (tagged: ${tags})`
+		: "Add tags or notes";
+}
+
 function NewTypeFields({
 	inputRef,
 	label,
 	onLabel,
 	onReplaces,
+	onTags,
 	replaces,
+	tags,
 	taken,
 }: {
 	inputRef: RefObject<HTMLInputElement | null>;
 	label: string;
 	onLabel: (label: string) => void;
 	onReplaces: (replaces: boolean) => void;
+	onTags: (tags: string) => void;
 	replaces: boolean;
+	tags: string;
 	// True when another type already has this name.
 	taken: boolean;
 }) {
@@ -358,6 +376,7 @@ function NewTypeFields({
 					</span>
 				</span>
 			</label>
+			<DefaultTagsField onChange={onTags} value={tags} />
 		</div>
 	);
 }

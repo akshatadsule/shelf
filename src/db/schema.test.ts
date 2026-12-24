@@ -32,6 +32,14 @@ describe("schema", () => {
 			.from(documentTypes)
 			.where(eq(documentTypes.key, "passport"));
 		expect(passport?.replaces).toBe(true);
+		expect(passport?.defaultTags).toEqual(["id", "travel"]);
+
+		const untagged = await testDb.db
+			.select({ key: documentTypes.key })
+			.from(documentTypes)
+			.where(eq(documentTypes.defaultTags, []))
+			.orderBy(documentTypes.key);
+		expect(untagged.map(({ key }) => key)).toEqual(["other", "receipt"]);
 	});
 
 	it("picks the latest started version, even when expired", async () => {

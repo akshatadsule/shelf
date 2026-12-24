@@ -37,6 +37,31 @@ export function Field({
 	);
 }
 
+export function DefaultTagsField({
+	onChange,
+	value,
+}: {
+	onChange: (value: string) => void;
+	value: string;
+}) {
+	return (
+		<div>
+			<Field label="Default tags, separated by commas" optional>
+				<input
+					aria-describedby="default-tags-hint"
+					autoComplete="off"
+					className="field"
+					onChange={(event) => onChange(event.target.value)}
+					value={value}
+				/>
+			</Field>
+			<p className="text-soft mt-1.5 text-sm" id="default-tags-hint">
+				Filled in when you add a document of this type.
+			</p>
+		</div>
+	);
+}
+
 export function DriveLinkField({
 	existing,
 	inputRef,

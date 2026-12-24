@@ -29,6 +29,8 @@ const {
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export interface DocumentType {
+	// Tags the add form starts with for this type.
+	defaultTags: string[];
 	key: string;
 	label: string;
 	replaces: boolean;
@@ -80,6 +82,7 @@ export interface DocumentDetail extends DocumentSummary {
 }
 
 export interface DocumentTypeInput {
+	defaultTags?: string[];
 	key: string;
 	label: string;
 	replaces: boolean;
@@ -234,11 +237,15 @@ export async function createDocumentType(
 export async function updateDocumentType(
 	db: Db,
 	key: string,
-	input: { label: string; replaces: boolean }
+	input: Required<Omit<DocumentTypeInput, "key">>
 ): Promise<DocumentType> {
 	const [row] = await db
 		.update(documentTypes)
-		.set({ label: input.label, replaces: input.replaces })
+		.set({
+			label: input.label,
+			replaces: input.replaces,
+			defaultTags: input.defaultTags,
+		})
 		.where(eq(documentTypes.key, key))
 		.returning();
 	if (!row) {
