@@ -1,17 +1,11 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import * as authSchema from "#/db/auth-schema.ts";
+import { EMAIL_NOT_ALLOWED } from "#/lib/auth-errors.ts";
 import { isAllowedEmail } from "./allowlist.ts";
 import { db } from "./db.server.ts";
 import { env } from "./env.server.ts";
-
-function assertAllowed(email: string | null | undefined) {
-	if (!isAllowedEmail(email, env.ALLOWED_EMAILS)) {
-		throw new APIError("FORBIDDEN", { message: "This account isn't allowed." });
-	}
-}
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
@@ -22,18 +16,21 @@ export const auth = betterAuth({
 		google: {
 			clientId: env.GOOGLE_CLIENT_ID,
 			clientSecret: env.GOOGLE_CLIENT_SECRET,
+			// Always show the account picker, so someone who picked an account that
+			// isn't allowed can choose another.
+			prompt: "select_account",
 		},
 	},
-	databaseHooks: {
-		user: {
-			create: {
-				// biome-ignore lint/suspicious/useAwait: Better Auth requires hooks to return a Promise.
-				before: async (user) => {
-					assertAllowed(user.email);
-				},
-			},
+	user: {
+		// Runs on every sign-in, not just the first, and before anything is stored
+		// for a new user.
+		validateUserInfo: ({ user }) => {
+			if (!isAllowedEmail(user.email, env.ALLOWED_EMAILS)) {
+				return { error: EMAIL_NOT_ALLOWED };
+			}
 		},
 	},
+	onAPIError: { errorURL: "/login" },
 	// Must stay last.
 	plugins: [tanstackStartCookies()],
 });

@@ -17,9 +17,26 @@ pnpm db:migrate
 pnpm dev
 ```
 
-The app runs at <http://localhost:3000>. Sign-in needs a Google OAuth client
-whose redirect URI is `<BETTER_AUTH_URL>/api/auth/callback/google`, and your
-email in `ALLOWED_EMAILS`.
+The app runs at <http://localhost:3000>. Every page except `/login` needs a
+Google account listed in `ALLOWED_EMAILS`; restart the app after changing it.
+
+### Google sign-in
+
+In the [Google Cloud console](https://console.cloud.google.com/auth/overview):
+
+1. Create a project and set up the Google Auth Platform with an External
+   audience.
+2. Add no scopes. Shelf asks only for `openid`, `email` and `profile`, so the
+   app can stay in Testing and nobody needs to be added as a test user.
+3. Under Clients, create a Web application client with the redirect URI
+   `<BETTER_AUTH_URL>/api/auth/callback/google`, for example
+   `http://localhost:3000/api/auth/callback/google`.
+4. Copy the client ID and secret into `.env`.
+
+Google accepts plain `http` only for localhost, and refuses LAN IP addresses and
+private hostnames. On the home server, `BETTER_AUTH_URL` must be an `https` URL
+on a public domain, such as a `*.ts.net` name from Tailscale Serve, and people
+must open the app at exactly that URL.
 
 ## Running on the home server
 

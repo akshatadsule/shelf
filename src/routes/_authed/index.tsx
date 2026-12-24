@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { documentStatus } from "#/lib/document-status.ts";
 import { listDocumentsFn } from "#/server/documents.functions.ts";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authed/")({
 	loader: () => listDocumentsFn(),
 	component: Home,
 });

@@ -12,7 +12,7 @@ import {
 	listDocumentTypesFn,
 } from "#/server/documents.functions.ts";
 
-export const Route = createFileRoute("/documents/new")({
+export const Route = createFileRoute("/_authed/documents/new")({
 	loader: () => listDocumentTypesFn(),
 	component: NewDocument,
 });

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DOCUMENT_TYPE_KEY } from "#/lib/document-types.ts";
 import { parseDriveFileId } from "#/lib/drive-link.ts";
+import { authMiddleware } from "./auth-middleware.ts";
 import { db } from "./db.server.ts";
 import {
 	addVersion,
@@ -18,7 +19,6 @@ import {
 	updateVersion,
 } from "./documents.server.ts";
 import { ShelfError } from "./errors.ts";
-import { familyMiddleware } from "./family-middleware.ts";
 
 // Server functions for the catalog. Safe to import from routes: the build
 // replaces each handler with an RPC call in the browser bundle.
@@ -80,16 +80,16 @@ const versionDates = z.object({
 // Document types
 
 export const listDocumentTypesFn = createServerFn({ method: "GET" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.handler(() => listDocumentTypes(db));
 
 export const createDocumentTypeFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(documentType)
 	.handler(({ data }) => createDocumentType(db, data));
 
 export const updateDocumentTypeFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(documentType)
 	.handler(({ data }) =>
 		updateDocumentType(db, data.key, {
@@ -99,35 +99,35 @@ export const updateDocumentTypeFn = createServerFn({ method: "POST" })
 	);
 
 export const deleteDocumentTypeFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(z.object({ key: z.string().trim().min(1) }))
 	.handler(({ data }) => deleteDocumentType(db, data.key));
 
 // Documents
 
 export const listDocumentsFn = createServerFn({ method: "GET" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.handler(({ context }) => listDocuments(db, context.user.email));
 
 export const getDocumentFn = createServerFn({ method: "GET" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(id)
 	.handler(({ data, context }) => getDocument(db, context.user.email, data.id));
 
 export const createDocumentFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(documentFields)
 	.handler(({ data, context }) => createDocument(db, context.user.email, data));
 
 export const updateDocumentFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(documentFields.extend(id.shape))
 	.handler(({ data: { id: documentId, ...fields }, context }) =>
 		updateDocument(db, context.user.email, documentId, fields)
 	);
 
 export const deleteDocumentFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(id)
 	.handler(({ data, context }) =>
 		deleteDocument(db, context.user.email, data.id)
@@ -136,7 +136,7 @@ export const deleteDocumentFn = createServerFn({ method: "POST" })
 // Versions
 
 export const addVersionFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(
 		versionDates.extend({
 			documentId: z.uuid(),
@@ -161,14 +161,14 @@ export const addVersionFn = createServerFn({ method: "POST" })
 	});
 
 export const updateVersionFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(versionDates.extend(id.shape))
 	.handler(({ data: { id: versionId, ...fields }, context }) =>
 		updateVersion(db, context.user.email, versionId, fields)
 	);
 
 export const deleteVersionFn = createServerFn({ method: "POST" })
-	.middleware([familyMiddleware])
+	.middleware([authMiddleware])
 	.validator(id)
 	.handler(({ data, context }) =>
 		deleteVersion(db, context.user.email, data.id)

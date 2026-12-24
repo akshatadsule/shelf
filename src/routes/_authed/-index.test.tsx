@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { Route } from "#/routes/index";
+import { Route } from "#/routes/_authed/index";
 import type { DocumentSummary } from "#/server/documents.server.ts";
 import { renderWithRouter } from "#/test/render-with-router.tsx";
 
