@@ -4,10 +4,11 @@ import { DOCUMENT_TYPE_KEY } from "#/lib/document-types.ts";
 import { parseDriveFileId } from "#/lib/drive-link.ts";
 import { authMiddleware } from "./auth-middleware.ts";
 import { db } from "./db.server.ts";
+import type { VersionInput } from "./documents.server.ts";
 import {
 	addVersion,
-	createDocument,
 	createDocumentType,
+	createDocumentWithFile,
 	deleteDocument,
 	deleteDocumentType,
 	deleteVersion,
@@ -19,22 +20,12 @@ import {
 	updateVersion,
 } from "./documents.server.ts";
 import { ShelfError } from "./errors.ts";
+import { id, optionalText, requiredText } from "./validators.ts";
 
 // Server functions for the catalog. Safe to import from routes: the build
 // replaces each handler with an RPC call in the browser bundle.
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
-
-const requiredText = z.string().trim().min(1);
-
-// Form fields send "" when left empty; store those as null.
-const optionalText = z
-	.string()
-	.nullish()
-	.transform((value) => {
-		const trimmed = value?.trim();
-		return trimmed ? trimmed : null;
-	});
 
 const optionalDate = optionalText.refine(
 	(value) => value === null || (DATE.test(value) && isRealDate(value)),
@@ -47,8 +38,6 @@ const tags = z
 	.transform((values) => [
 		...new Set(values.map((tag) => tag.trim()).filter(Boolean)),
 	]);
-
-const id = z.object({ id: z.uuid() });
 
 function isRealDate(value: string) {
 	const date = new Date(`${value}T00:00:00Z`);
@@ -66,7 +55,8 @@ const documentType = z.object({
 const documentFields = z.object({
 	title: requiredText,
 	docType: requiredText,
-	person: optionalText,
+	// Empty means the whole household.
+	personId: optionalText.pipe(z.uuid().nullable()),
 	issuer: optionalText,
 	tags,
 });
@@ -76,6 +66,27 @@ const versionDates = z.object({
 	expiresOn: optionalDate,
 	notes: optionalText,
 });
+
+const newVersion = versionDates.extend({
+	// A pasted Drive link or a bare file ID.
+	driveFile: z.string(),
+});
+
+function toVersionInput({
+	driveFile,
+	effectiveFrom,
+	expiresOn,
+	notes,
+}: z.output<typeof newVersion>): VersionInput {
+	const driveFileId = parseDriveFileId(driveFile);
+	if (!driveFileId) {
+		throw new ShelfError(
+			"INVALID",
+			"Paste a Google Drive file link or file ID"
+		);
+	}
+	return { driveFileId, effectiveFrom, expiresOn, notes };
+}
 
 // Document types
 
@@ -116,8 +127,15 @@ export const getDocumentFn = createServerFn({ method: "GET" })
 
 export const createDocumentFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(documentFields)
-	.handler(({ data, context }) => createDocument(db, context.user.email, data));
+	.validator(documentFields.extend({ version: newVersion }))
+	.handler(({ data: { version, ...fields }, context }) =>
+		createDocumentWithFile(
+			db,
+			context.user.email,
+			fields,
+			toVersionInput(version)
+		)
+	);
 
 export const updateDocumentFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -137,28 +155,10 @@ export const deleteDocumentFn = createServerFn({ method: "POST" })
 
 export const addVersionFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(
-		versionDates.extend({
-			documentId: z.uuid(),
-			// A pasted Drive link or a bare file ID.
-			driveFile: z.string(),
-		})
-	)
-	.handler(({ data, context }) => {
-		const driveFileId = parseDriveFileId(data.driveFile);
-		if (!driveFileId) {
-			throw new ShelfError(
-				"INVALID",
-				"Paste a Google Drive file link or file ID"
-			);
-		}
-		return addVersion(db, context.user.email, data.documentId, {
-			driveFileId,
-			effectiveFrom: data.effectiveFrom,
-			expiresOn: data.expiresOn,
-			notes: data.notes,
-		});
-	});
+	.validator(newVersion.extend({ documentId: z.uuid() }))
+	.handler(({ data, context }) =>
+		addVersion(db, context.user.email, data.documentId, toVersionInput(data))
+	);
 
 export const updateVersionFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

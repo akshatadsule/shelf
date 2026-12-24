@@ -27,6 +27,7 @@ import {
 	updateVersionFn,
 } from "#/server/documents.functions.ts";
 import { isShelfError } from "#/server/errors.ts";
+import { listPeopleFn } from "#/server/people.functions.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -36,11 +37,12 @@ export const Route = createFileRoute("/_authed/documents/$documentId")({
 			throw notFound();
 		}
 		try {
-			const [document, types] = await Promise.all([
+			const [document, people, types] = await Promise.all([
 				getDocumentFn({ data: { id: documentId } }),
+				listPeopleFn(),
 				listDocumentTypesFn(),
 			]);
-			return { document, types };
+			return { document, people, types };
 		} catch (error) {
 			if (isShelfError(error) && error.code === "NOT_FOUND") {
 				throw notFound();
@@ -66,7 +68,7 @@ function DocumentNotFound() {
 }
 
 function DocumentPage() {
-	const { document, types } = Route.useLoaderData();
+	const { document, people, types } = Route.useLoaderData();
 	const router = useRouter();
 	const navigate = useNavigate();
 	const updateDocument = useServerFn(updateDocumentFn);
@@ -111,7 +113,7 @@ function DocumentPage() {
 						: "one file per document"}
 					)
 				</p>
-				{document.person ? <p>Person: {document.person}</p> : null}
+				<p>Person: {document.person ?? "Household"}</p>
 				{document.issuer ? <p>Issuer: {document.issuer}</p> : null}
 				{document.tags.length > 0 ? (
 					<p>Tags: {document.tags.join(", ")}</p>
@@ -151,7 +153,7 @@ function DocumentPage() {
 					key={document.id}
 					onSubmit={handleSave}
 				>
-					<DocumentFields defaults={document} types={types} />
+					<DocumentFields defaults={document} people={people} types={types} />
 					<div>
 						<button
 							className="border px-2"

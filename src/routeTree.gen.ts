@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedPeopleRouteImport } from './routes/_authed/people'
 import { Route as AuthedTypesRouteImport } from './routes/_authed/types'
 import { Route as AuthedDocumentsDocumentIdRouteImport } from './routes/_authed/documents/$documentId'
 import { Route as AuthedDocumentsNewRouteImport } from './routes/_authed/documents/new'
@@ -29,6 +30,11 @@ const LoginRoute = LoginRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPeopleRoute = AuthedPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedTypesRoute = AuthedTypesRouteImport.update({
@@ -56,6 +62,7 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/people': typeof AuthedPeopleRoute
   '/types': typeof AuthedTypesRoute
   '/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
   '/documents/new': typeof AuthedDocumentsNewRoute
@@ -63,6 +70,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/people': typeof AuthedPeopleRoute
   '/types': typeof AuthedTypesRoute
   '/': typeof AuthedIndexRoute
   '/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
@@ -73,6 +81,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/people': typeof AuthedPeopleRoute
   '/_authed/types': typeof AuthedTypesRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/documents/$documentId': typeof AuthedDocumentsDocumentIdRoute
@@ -84,6 +93,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/people'
     | '/types'
     | '/documents/$documentId'
     | '/documents/new'
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/people'
     | '/types'
     | '/'
     | '/documents/$documentId'
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/_authed/people'
     | '/_authed/types'
     | '/_authed/'
     | '/_authed/documents/$documentId'
@@ -136,6 +148,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/people': {
+      id: '/_authed/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof AuthedPeopleRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/types': {
       id: '/_authed/types'
       path: '/types'
@@ -168,6 +187,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedPeopleRoute: typeof AuthedPeopleRoute
   AuthedTypesRoute: typeof AuthedTypesRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedDocumentsDocumentIdRoute: typeof AuthedDocumentsDocumentIdRoute
@@ -175,6 +195,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedPeopleRoute: AuthedPeopleRoute,
   AuthedTypesRoute: AuthedTypesRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedDocumentsDocumentIdRoute: AuthedDocumentsDocumentIdRoute,

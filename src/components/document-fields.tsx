@@ -1,9 +1,10 @@
 import type { DocumentType } from "#/server/documents.server.ts";
+import type { Person } from "#/server/people.server.ts";
 
 export interface DocumentFieldValues {
 	docType: string;
 	issuer: string;
-	person: string;
+	personId: string;
 	tags: string[];
 	title: string;
 }
@@ -12,16 +13,21 @@ interface DocumentFieldsProps {
 	defaults?: {
 		docType: string;
 		issuer: string | null;
-		person: string | null;
+		personId: string | null;
 		tags: string[];
 		title: string;
 	};
+	people: Person[];
 	types: DocumentType[];
 }
 
 // The title, type, person, issuer and tags inputs shared by the create and edit
 // forms. Uncontrolled: read the values with readDocumentFields on submit.
-export function DocumentFields({ defaults, types }: DocumentFieldsProps) {
+export function DocumentFields({
+	defaults,
+	people,
+	types,
+}: DocumentFieldsProps) {
 	return (
 		<>
 			<label className="flex flex-col">
@@ -53,11 +59,18 @@ export function DocumentFields({ defaults, types }: DocumentFieldsProps) {
 			</label>
 			<label className="flex flex-col">
 				Person
-				<input
+				<select
 					className="border p-1"
-					defaultValue={defaults?.person ?? ""}
-					name="person"
-				/>
+					defaultValue={defaults?.personId ?? ""}
+					name="personId"
+				>
+					<option value="">Household</option>
+					{people.map((person) => (
+						<option key={person.id} value={person.id}>
+							{person.name}
+						</option>
+					))}
+				</select>
 			</label>
 			<label className="flex flex-col">
 				Issuer
@@ -85,7 +98,7 @@ export function readDocumentFields(form: HTMLFormElement): DocumentFieldValues {
 	return {
 		title: text("title"),
 		docType: text("docType"),
-		person: text("person"),
+		personId: text("personId"),
 		issuer: text("issuer"),
 		tags: text("tags")
 			.split(",")

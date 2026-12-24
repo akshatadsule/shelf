@@ -14,6 +14,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "#/db/schema.ts";
 import { DOCUMENT_TYPE_KEY } from "#/lib/document-types.ts";
 import { ShelfError } from "./errors.ts";
+import { personExists } from "./people.server.ts";
 
 const {
 	currentVersions,
@@ -21,6 +22,7 @@ const {
 	documentTypes,
 	documentVersions,
 	documentViewers,
+	people,
 } = schema;
 
 // Works with the app's node-postgres db and the PGlite db from createTestDb().
@@ -46,7 +48,9 @@ export interface DocumentSummary {
 	id: string;
 	isExpired: boolean;
 	issuer: string | null;
+	// The person's name. Null means the whole household.
 	person: string | null;
+	personId: string | null;
 	restricted: boolean;
 	tags: string[];
 	title: string;
@@ -78,7 +82,7 @@ export interface DocumentTypeInput {
 export interface DocumentInput {
 	docType: string;
 	issuer?: string | null;
-	person?: string | null;
+	personId?: string | null;
 	tags?: string[];
 	title: string;
 }
@@ -103,6 +107,8 @@ const typeNotFound = () =>
 	new ShelfError("NOT_FOUND", "Document type not found");
 const unknownType = () =>
 	new ShelfError("INVALID", "Choose an existing document type");
+const unknownPerson = () =>
+	new ShelfError("INVALID", "Choose an existing person");
 
 // The one visibility rule: a document is visible when it isn't restricted, or
 // when the viewer is listed in document_viewers. Use it in every document and
@@ -147,6 +153,18 @@ async function typeExists(db: Db, key: string) {
 	return Boolean(row);
 }
 
+async function assertReferences(
+	db: Db,
+	{ docType, personId }: Pick<DocumentInput, "docType" | "personId">
+) {
+	if (!(await typeExists(db, docType))) {
+		throw unknownType();
+	}
+	if (personId && !(await personExists(db, personId))) {
+		throw unknownPerson();
+	}
+}
+
 // Returns the document's id and type rule, or throws NOT_FOUND when it is
 // missing or not visible to the viewer.
 async function findVisibleDocument(db: Db, viewer: string, id: string) {
@@ -175,17 +193,6 @@ async function findVisibleVersion(db: Db, viewer: string, versionId: string) {
 		throw versionNotFound();
 	}
 	return row;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-	let current: unknown = error;
-	while (current instanceof Error) {
-		if ((current as { code?: unknown }).code === "23505") {
-			return true;
-		}
-		current = current.cause;
-	}
-	return false;
 }
 
 // Document types
@@ -264,6 +271,7 @@ function summaryQuery(db: Db, viewer: string, where?: SQL) {
 		.select({
 			...getTableColumns(documents),
 			docTypeLabel: documentTypes.label,
+			person: people.name,
 			docTypeReplaces: documentTypes.replaces,
 			versionCount,
 			currentId: currentVersions.id,
@@ -274,6 +282,7 @@ function summaryQuery(db: Db, viewer: string, where?: SQL) {
 		})
 		.from(documents)
 		.innerJoin(documentTypes, eq(documents.docType, documentTypes.key))
+		.leftJoin(people, eq(documents.personId, people.id))
 		.leftJoin(currentVersions, eq(currentVersions.documentId, documents.id))
 		.where(and(visibleTo(db, viewer), where))
 		.orderBy(asc(documents.title), asc(documents.id));
@@ -288,6 +297,7 @@ function toSummary(row: SummaryRow): DocumentSummary {
 		docType: row.docType,
 		docTypeLabel: row.docTypeLabel,
 		person: row.person,
+		personId: row.personId,
 		issuer: row.issuer,
 		tags: row.tags,
 		restricted: row.restricted,
@@ -353,15 +363,13 @@ export async function createDocument(
 	_viewer: string,
 	input: DocumentInput
 ): Promise<{ id: string }> {
-	if (!(await typeExists(db, input.docType))) {
-		throw unknownType();
-	}
+	await assertReferences(db, input);
 	const [row] = await db
 		.insert(documents)
 		.values({
 			title: input.title,
 			docType: input.docType,
-			person: input.person ?? null,
+			personId: input.personId ?? null,
 			issuer: input.issuer ?? null,
 			tags: input.tags ?? [],
 		})
@@ -372,6 +380,21 @@ export async function createDocument(
 	return row;
 }
 
+// Saves a document and its first file together, so a refused file never leaves
+// an empty document behind.
+export async function createDocumentWithFile(
+	db: Db,
+	viewer: string,
+	document: DocumentInput,
+	version: VersionInput
+): Promise<{ id: string }> {
+	return await db.transaction(async (tx) => {
+		const { id } = await createDocument(tx, viewer, document);
+		await addVersion(tx, viewer, id, version);
+		return { id };
+	});
+}
+
 export async function updateDocument(
 	db: Db,
 	viewer: string,
@@ -379,15 +402,13 @@ export async function updateDocument(
 	input: Required<DocumentInput>
 ): Promise<void> {
 	await findVisibleDocument(db, viewer, id);
-	if (!(await typeExists(db, input.docType))) {
-		throw unknownType();
-	}
+	await assertReferences(db, input);
 	await db
 		.update(documents)
 		.set({
 			title: input.title,
 			docType: input.docType,
-			person: input.person,
+			personId: input.personId,
 			issuer: input.issuer,
 			tags: input.tags,
 		})
@@ -432,14 +453,6 @@ export async function addVersion(
 	const doc = await findVisibleDocument(db, viewer, documentId);
 	assertDateOrder(input.effectiveFrom, input.expiresOn);
 
-	const [existing] = await db
-		.select({ id: documentVersions.id })
-		.from(documentVersions)
-		.where(eq(documentVersions.driveFileId, input.driveFileId));
-	if (existing) {
-		throw await duplicateFileError(db, viewer, input.driveFileId);
-	}
-
 	if (!doc.replaces) {
 		const [versions] = await db
 			.select({ n: count() })
@@ -453,29 +466,24 @@ export async function addVersion(
 		}
 	}
 
-	try {
-		const [row] = await db
-			.insert(documentVersions)
-			.values({
-				documentId,
-				driveFileId: input.driveFileId,
-				effectiveFrom: input.effectiveFrom ?? null,
-				expiresOn: input.expiresOn ?? null,
-				notes: input.notes ?? null,
-				addedBy: viewer,
-			})
-			.returning({ id: documentVersions.id });
-		if (!row) {
-			throw new Error("Insert returned no row");
-		}
-		return row;
-	} catch (error) {
-		// Someone added the same file between the check and the insert.
-		if (isUniqueViolation(error)) {
-			throw await duplicateFileError(db, viewer, input.driveFileId);
-		}
-		throw error;
+	// Skipping on conflict, rather than catching the error, keeps a surrounding
+	// transaction usable for the lookup in duplicateFileError.
+	const [row] = await db
+		.insert(documentVersions)
+		.values({
+			documentId,
+			driveFileId: input.driveFileId,
+			effectiveFrom: input.effectiveFrom ?? null,
+			expiresOn: input.expiresOn ?? null,
+			notes: input.notes ?? null,
+			addedBy: viewer,
+		})
+		.onConflictDoNothing({ target: documentVersions.driveFileId })
+		.returning({ id: documentVersions.id });
+	if (!row) {
+		throw await duplicateFileError(db, viewer, input.driveFileId);
 	}
+	return row;
 }
 
 export async function updateVersion(
