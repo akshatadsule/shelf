@@ -53,6 +53,33 @@ If `cloudflared` already runs on the host, skip that profile. Set
 `WEB_PORT=127.0.0.1:3001` and add a public hostname to the tunnel that points
 to `http://localhost:3001`.
 
+### Deploying automatically
+
+`deploy/` holds a systemd user timer that checks `main` every three minutes.
+When a new commit has passed CI, it builds the images, backs up the database,
+applies migrations and restarts the app. It needs `gh`, signed in, and runs in
+its own clone, because each deploy discards local changes there:
+
+```bash
+git clone https://github.com/AkshatAdsule/shelf.git ~/.local/share/shelf
+cd ~/.local/share/shelf
+touch .deploy-clone
+install -m 600 /path/to/your/.env .env
+mkdir -p ~/.config/systemd/user
+cp deploy/shelf-deploy.{service,timer} ~/.config/systemd/user/
+loginctl enable-linger   # keep running while logged out
+systemctl --user daemon-reload
+systemctl --user enable --now shelf-deploy.timer
+```
+
+- Read the log: `journalctl --user -u shelf-deploy`
+- Pause: `systemctl --user stop shelf-deploy.timer`
+- Retry a failed commit, or redeploy after editing `.env`:
+  `systemd-run --user --pipe -p KillMode=process ~/.local/share/shelf/deploy/deploy.sh --force`
+
+The last 10 database backups are in `~/.local/state/shelf-deploy/backups`. They
+contain family data. A failed deploy is not rolled back automatically.
+
 ## Database
 
 The schema lives in `src/db/schema.ts`; Better Auth's tables are generated

@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy Shelf when main passes its checks
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/shelf/deploy/deploy.sh
+TimeoutStartSec=20min
+# Podman's port forwarder starts inside this unit and has to outlive it.
+KillMode=process
