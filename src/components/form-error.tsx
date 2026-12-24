@@ -9,13 +9,13 @@ export function FormError({ error }: { error: unknown }) {
 	}
 	if (!isShelfError(error)) {
 		return (
-			<p className="text-red-700" role="alert">
+			<p className="text-bad" role="alert">
 				Something went wrong. Try again.
 			</p>
 		);
 	}
 	return (
-		<p className="text-red-700" role="alert">
+		<p className="text-bad" role="alert">
 			{error.message}
 			{error.existingDocumentId ? (
 				<>

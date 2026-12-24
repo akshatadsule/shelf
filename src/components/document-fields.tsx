@@ -10,7 +10,7 @@ export interface DocumentFieldValues {
 }
 
 interface DocumentFieldsProps {
-	defaults?: {
+	defaults: {
 		docType: string;
 		issuer: string | null;
 		personId: string | null;
@@ -21,8 +21,8 @@ interface DocumentFieldsProps {
 	types: DocumentType[];
 }
 
-// The title, type, person, issuer and tags inputs shared by the create and edit
-// forms. Uncontrolled: read the values with readDocumentFields on submit.
+// The title, type, person, issuer and tags inputs of the edit
+// form. Uncontrolled: read the values with readDocumentFields on submit.
 export function DocumentFields({
 	defaults,
 	people,
@@ -34,7 +34,7 @@ export function DocumentFields({
 				Title
 				<input
 					className="border p-1"
-					defaultValue={defaults?.title}
+					defaultValue={defaults.title}
 					name="title"
 					required
 				/>
@@ -43,13 +43,10 @@ export function DocumentFields({
 				Type
 				<select
 					className="border p-1"
-					defaultValue={defaults?.docType ?? ""}
+					defaultValue={defaults.docType}
 					name="docType"
 					required
 				>
-					<option disabled value="">
-						Choose a type
-					</option>
 					{types.map((type) => (
 						<option key={type.key} value={type.key}>
 							{type.label}
@@ -61,7 +58,7 @@ export function DocumentFields({
 				Person
 				<select
 					className="border p-1"
-					defaultValue={defaults?.personId ?? ""}
+					defaultValue={defaults.personId ?? ""}
 					name="personId"
 				>
 					<option value="">Household</option>
@@ -76,7 +73,7 @@ export function DocumentFields({
 				Issuer
 				<input
 					className="border p-1"
-					defaultValue={defaults?.issuer ?? ""}
+					defaultValue={defaults.issuer ?? ""}
 					name="issuer"
 				/>
 			</label>
@@ -84,12 +81,19 @@ export function DocumentFields({
 				Tags (comma-separated)
 				<input
 					className="border p-1"
-					defaultValue={defaults?.tags.join(", ") ?? ""}
+					defaultValue={defaults.tags.join(", ")}
 					name="tags"
 				/>
 			</label>
 		</>
 	);
+}
+
+export function splitTags(text: string): string[] {
+	return text
+		.split(",")
+		.map((tag) => tag.trim())
+		.filter(Boolean);
 }
 
 export function readDocumentFields(form: HTMLFormElement): DocumentFieldValues {
@@ -100,9 +104,6 @@ export function readDocumentFields(form: HTMLFormElement): DocumentFieldValues {
 		docType: text("docType"),
 		personId: text("personId"),
 		issuer: text("issuer"),
-		tags: text("tags")
-			.split(",")
-			.map((tag) => tag.trim())
-			.filter(Boolean),
+		tags: splitTags(text("tags")),
 	};
 }

@@ -498,6 +498,7 @@ describe("current version", () => {
 			hasUpcoming: true,
 		});
 		expect(summary?.daysLeft).toBeTypeOf("number");
+		expect(summary?.driveFileIds).toHaveLength(2);
 	});
 
 	it("flags an expired current version", async () => {

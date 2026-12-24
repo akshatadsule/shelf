@@ -11,7 +11,8 @@ const APOSTROPHES = /['’]/gu;
 const ACCENTS = /\p{Diacritic}/gu;
 const SPACES = /\s+/u;
 
-function words(text: string): string[] {
+// Lowercase words without accents or apostrophes, for forgiving comparisons.
+export function words(text: string): string[] {
 	return text
 		.normalize("NFD")
 		.replace(ACCENTS, "")
@@ -69,18 +70,21 @@ export function searchDocuments(
 		);
 }
 
+export function youFirst(people: Person[]): Person[] {
+	return [
+		...people.filter((person) => person.isYou),
+		...people.filter((person) => !person.isYou),
+	];
+}
+
 // One group per person who has documents: you first, then everyone else by
 // name, then the household.
 export function groupByPerson(
 	documents: DocumentSummary[],
 	people: Person[]
 ): DocumentGroup[] {
-	const ordered = [
-		...people.filter((person) => person.isYou),
-		...people.filter((person) => !person.isYou),
-	];
 	return [
-		...ordered.map(({ id, name }) => ({
+		...youFirst(people).map(({ id, name }) => ({
 			id,
 			name,
 			documents: documents.filter((document) => document.personId === id),
@@ -91,4 +95,14 @@ export function groupByPerson(
 			documents: documents.filter((document) => document.personId === null),
 		},
 	].filter((group) => group.documents.length > 0);
+}
+
+// The document that holds this file as its current, earlier or upcoming one.
+export function findByDriveFile(
+	documents: DocumentSummary[],
+	driveFileId: string
+): DocumentSummary | undefined {
+	return documents.find((document) =>
+		document.driveFileIds.includes(driveFileId)
+	);
 }

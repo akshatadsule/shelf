@@ -4,7 +4,11 @@ import { useState } from "react";
 import { DocumentRow } from "#/components/document-row.tsx";
 import { needsRenewal } from "#/lib/document-status.ts";
 import { driveFileUrl, parseDriveFileId } from "#/lib/drive-link.ts";
-import { groupByPerson, searchDocuments } from "#/lib/find-documents.ts";
+import {
+	findByDriveFile,
+	groupByPerson,
+	searchDocuments,
+} from "#/lib/find-documents.ts";
 import type { DocumentSummary } from "#/server/documents.server.ts";
 import type { Person } from "#/server/people.server.ts";
 
@@ -237,9 +241,7 @@ function PastedLink({
 		);
 	}
 
-	const existing = documents.find(
-		(document) => document.current?.driveFileId === driveFileId
-	);
+	const existing = findByDriveFile(documents, driveFileId);
 	if (existing) {
 		return (
 			<>
