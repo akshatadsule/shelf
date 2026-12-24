@@ -1,6 +1,6 @@
 # Shelf
 
-A document organizer for our family, using files stored in Google Drive.
+A document organizer, using files stored in Google Drive.
 
 ## Setup
 
