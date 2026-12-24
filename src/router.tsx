@@ -6,7 +6,11 @@ export function getRouter() {
 		routeTree,
 		scrollRestoration: true,
 		defaultPreload: "intent",
-		defaultPreloadStaleTime: 0,
+		// Long enough that moving the mouse across a list doesn't preload every row.
+		defaultPreloadDelay: 150,
+		// Hovering a link again reuses what's in memory. Opening it still checks for
+		// changes; see checkOnVisit.
+		defaultPreloadStaleTime: 5 * 60_000,
 	});
 
 	return router;

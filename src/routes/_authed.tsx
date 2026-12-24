@@ -7,6 +7,7 @@ import {
 import { AccountMenu } from "#/components/account-menu.tsx";
 import { FormError } from "#/components/form-error.tsx";
 import { useAction } from "#/components/use-action.ts";
+import { useRefreshOnReturn } from "#/components/use-refresh-on-return.ts";
 import { authClient } from "#/lib/auth-client.ts";
 import { getCurrentUserFn } from "#/server/session.functions.ts";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authed")({
 function AuthedLayout() {
 	const { user } = Route.useRouteContext();
 	const { error, pending, run } = useAction();
+	useRefreshOnReturn();
 
 	async function handleSignOut() {
 		await run(async () => {
