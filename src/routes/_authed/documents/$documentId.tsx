@@ -245,6 +245,7 @@ function CurrentFile({
 	open: boolean;
 }) {
 	const status = documentStatus(document);
+	const isActive = file !== undefined && status.tone !== "bad";
 
 	return (
 		<section
@@ -254,15 +255,16 @@ function CurrentFile({
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-3.5">
 				<div className="min-w-50 flex-1">
 					<p
-						className={`text-lg ${status.tone === "normal" ? "font-medium" : STATUS_TONES[status.tone]}`}
+						className={`text-lg ${status.tone === "bad" ? STATUS_TONES.bad : "font-medium"}`}
 					>
-						{status.label}
+						{isActive ? "Active version" : status.label}
 					</p>
 					{file ? (
 						<p className="text-soft text-sm">
-							{file.effectiveFrom
-								? `In effect since ${formatDate(file.effectiveFrom)}`
-								: "Current file"}
+							{filePeriod(file)}
+							{status.tone === "warn" ? (
+								<span className={STATUS_TONES.warn}> · {status.label}</span>
+							) : null}
 						</p>
 					) : null}
 					{file?.notes ? (

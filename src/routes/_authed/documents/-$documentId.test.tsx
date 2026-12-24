@@ -56,6 +56,7 @@ const upcoming: Version = {
 
 const START = /^Valid from/u;
 const EXPIRES = /^Expires/u;
+const EXPIRES_SOON = /Expires in 20 days$/u;
 const NOTES = /^Notes/u;
 const ISSUER = /^Issued by/u;
 const ALREADY = /already in Shelf/u;
@@ -123,8 +124,8 @@ test("shows the current file apart from upcoming and earlier ones", async () => 
 
 	expect(screen.getByText("Alex · Exampleland · travel")).toBeVisible();
 	const card = within(screen.getByRole("region", { name: "Current file" }));
-	expect(card.getByText("Valid until Jan 1, 2030")).toBeVisible();
-	expect(card.getByText("In effect since Jan 1, 2020")).toBeVisible();
+	expect(card.getByText("Active version")).toBeVisible();
+	expect(card.getByText("Jan 1, 2020 to Jan 1, 2030")).toBeVisible();
 	const link = card.getByRole("link", { name: "Open in Drive" });
 	expect(link).toHaveAttribute(
 		"href",
@@ -158,10 +159,17 @@ test("never offers an upcoming file as the current one", async () => {
 	expect(section("Upcoming").getByText("From Dec 1, 2029")).toBeVisible();
 });
 
+test("warns on an active file that expires soon", async () => {
+	await setup({ daysLeft: 20 });
+	expect(screen.getByText("Active version")).toBeVisible();
+	expect(screen.getByText(EXPIRES_SOON)).toBeVisible();
+});
+
 test("keeps showing an expired file as expired", async () => {
 	await setup({ daysLeft: -5, isExpired: true });
 
 	expect(screen.getByText("Expired Jan 1, 2030")).toBeVisible();
+	expect(screen.queryByText("Active version")).not.toBeInTheDocument();
 	expect(screen.getByRole("link", { name: "Open in Drive" })).toHaveAttribute(
 		"href",
 		"https://drive.google.com/file/d/fakeDriveFileId123/view"
