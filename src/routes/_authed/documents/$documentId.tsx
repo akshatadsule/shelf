@@ -6,17 +6,15 @@ import {
 	useRouter,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import type { FormEvent } from "react";
-import { AddVersionForm } from "#/components/add-version-form.tsx";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { confirmAction } from "#/components/confirm-action.ts";
-import {
-	DocumentFields,
-	readDocumentFields,
-} from "#/components/document-fields.tsx";
-import { FormError } from "#/components/form-error.tsx";
-import { useAction } from "#/components/use-action.ts";
-import { VersionTable } from "#/components/version-table.tsx";
+import { EditDetailsForm } from "#/components/edit-details-form.tsx";
+import { AddFileForm, EditFileForm } from "#/components/file-form.tsx";
 import { documentStatus } from "#/lib/document-status.ts";
+import { driveFileUrl } from "#/lib/drive-link.ts";
+import { formatDate } from "#/lib/format-date.ts";
+import { STATUS_TONES } from "#/lib/status-tones.ts";
 import {
 	addVersionFn,
 	deleteDocumentFn,
@@ -26,6 +24,7 @@ import {
 	updateDocumentFn,
 	updateVersionFn,
 } from "#/server/documents.functions.ts";
+import type { DocumentDetail, Version } from "#/server/documents.server.ts";
 import { isShelfError } from "#/server/errors.ts";
 import { listPeopleFn } from "#/server/people.functions.ts";
 
@@ -54,20 +53,31 @@ export const Route = createFileRoute("/_authed/documents/$documentId")({
 	notFoundComponent: DocumentNotFound,
 });
 
+function BackLink() {
+	return (
+		<Link className="text-soft text-sm hover:underline" to="/">
+			← All documents
+		</Link>
+	);
+}
+
 function DocumentNotFound() {
 	return (
-		<div className="flex flex-col gap-4">
-			<h1 className="text-2xl font-bold">Document not found</h1>
-			<p>
-				<Link className="underline" to="/">
-					Back to documents
-				</Link>
-			</p>
-		</div>
+		<>
+			<BackLink />
+			<h1 className="mt-3 text-2xl font-semibold">Document not found</h1>
+			<p className="text-soft mt-1">It may have been deleted.</p>
+		</>
 	);
 }
 
 function DocumentPage() {
+	const { document } = Route.useLoaderData();
+	// Following a link to another document starts with every form closed.
+	return <DocumentView key={document.id} />;
+}
+
+function DocumentView() {
 	const { document, people, types } = Route.useLoaderData();
 	const router = useRouter();
 	const navigate = useNavigate();
@@ -76,113 +86,276 @@ function DocumentPage() {
 	const addVersion = useServerFn(addVersionFn);
 	const updateVersion = useServerFn(updateVersionFn);
 	const deleteVersion = useServerFn(deleteVersionFn);
-	const edit = useAction();
-	const remove = useAction();
+	// The one open form: "add", "details" or a file's id.
+	const [open, setOpen] = useState<string | null>(null);
 
-	async function handleSave(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const fields = readDocumentFields(event.currentTarget);
-		await edit.run(async () => {
-			await updateDocument({ data: { id: document.id, ...fields } });
-			await router.invalidate();
-		});
+	const { current, earlier, upcoming } = splitVersions(document);
+	const canAdd = document.docTypeReplaces || document.versions.length === 0;
+	const close = () => setOpen(null);
+	const toggle = (form: string) => setOpen(open === form ? null : form);
+
+	async function refresh() {
+		await router.invalidate();
+		close();
 	}
 
-	async function handleDelete() {
+	async function removeDocument() {
 		if (
 			!confirmAction(
-				"Delete this document and its versions? The Drive files are not touched."
+				"Delete this document and its history from Shelf? The files in Drive are not touched."
 			)
 		) {
 			return;
 		}
-		await remove.run(async () => {
-			await deleteDocument({ data: { id: document.id } });
-			await navigate({ to: "/" });
-		});
+		await deleteDocument({ data: { id: document.id } });
+		await navigate({ to: "/" });
 	}
 
-	return (
-		<div className="flex flex-col gap-6">
-			<section className="flex flex-col gap-1">
-				<h1 className="text-2xl font-bold">{document.title}</h1>
-				<p>
-					Type: {document.docTypeLabel} (
-					{document.docTypeReplaces
-						? "new files replace older ones"
-						: "one file per document"}
+	const editForm = (file: Version) => (
+		<EditFileForm
+			file={file}
+			onCancel={close}
+			onRemove={async () => {
+				if (
+					confirmAction(
+						"Remove this file from Shelf? The file in Drive is not touched."
 					)
-				</p>
-				<p>Person: {document.person ?? "Household"}</p>
-				{document.issuer ? <p>Issuer: {document.issuer}</p> : null}
-				{document.tags.length > 0 ? (
-					<p>Tags: {document.tags.join(", ")}</p>
-				) : null}
-				<p>Status: {documentStatus(document).label}</p>
-			</section>
-
-			<section className="flex flex-col gap-2">
-				<h2 className="text-xl font-bold">Files</h2>
-				<div className="relative overflow-x-auto">
-					<VersionTable
-						currentVersionId={document.currentVersionId}
-						isExpired={document.isExpired}
-						onDelete={async (id) => {
-							await deleteVersion({ data: { id } });
-							await router.invalidate();
-						}}
-						onUpdate={async (changes) => {
-							await updateVersion({ data: changes });
-							await router.invalidate();
-						}}
-						versions={document.versions}
-					/>
-				</div>
-				<h3 className="font-bold">Add version</h3>
-				<AddVersionForm
-					blocked={!document.docTypeReplaces && document.versions.length > 0}
-					onAdd={async (version) => {
-						await addVersion({ data: { documentId: document.id, ...version } });
-						await router.invalidate();
-					}}
-				/>
-			</section>
-
-			<section className="flex flex-col gap-2">
-				<h2 className="text-xl font-bold">Edit details</h2>
-				<form
-					className="flex max-w-md flex-col gap-2"
-					key={document.id}
-					onSubmit={handleSave}
-				>
-					<DocumentFields defaults={document} people={people} types={types} />
-					<div>
-						<button
-							className="border px-2"
-							disabled={edit.pending}
-							type="submit"
+				) {
+					await deleteVersion({ data: { id: file.id } });
+					await refresh();
+				}
+			}}
+			onSave={async (changes) => {
+				await updateVersion({ data: { id: file.id, ...changes } });
+				await refresh();
+			}}
+		/>
+	);
+	const fileList = (title: string, files: Version[]) =>
+		files.length > 0 ? (
+			<section className="mt-7">
+				<h2 className="mb-1.5 font-semibold">{title}</h2>
+				<ul>
+					{files.map((file) => (
+						<FileRow
+							file={file}
+							key={file.id}
+							onEdit={() => toggle(file.id)}
+							open={open === file.id}
 						>
-							Save
-						</button>
-					</div>
-					<FormError error={edit.error} />
-				</form>
+							{editForm(file)}
+						</FileRow>
+					))}
+				</ul>
 			</section>
+		) : null;
 
-			<section className="flex flex-col gap-2">
-				<h2 className="text-xl font-bold">Delete</h2>
-				<div>
+	return (
+		<>
+			<BackLink />
+			<h1 className="mt-3 text-2xl font-semibold wrap-anywhere">
+				{document.title}
+			</h1>
+			<p className="text-soft mt-1 wrap-anywhere">
+				{[document.person ?? "Household", document.issuer, ...document.tags]
+					.filter(Boolean)
+					.join(" · ")}
+			</p>
+
+			<CurrentFile
+				document={document}
+				file={current}
+				onEdit={() => current && toggle(current.id)}
+				open={current !== undefined && open === current.id}
+			>
+				{current ? editForm(current) : null}
+			</CurrentFile>
+
+			<div className="mt-4 flex flex-wrap gap-2">
+				{canAdd ? (
 					<button
-						className="border border-red-700 px-2 text-red-700"
-						disabled={remove.pending}
-						onClick={handleDelete}
+						aria-expanded={open === "add"}
+						className="btn"
+						onClick={() => toggle("add")}
 						type="button"
 					>
-						Delete document
+						{document.versions.length > 0 ? "Add newer file" : "Add file"}
 					</button>
+				) : null}
+				<button
+					aria-expanded={open === "details"}
+					className="btn"
+					onClick={() => toggle("details")}
+					type="button"
+				>
+					Edit details
+				</button>
+			</div>
+			{open === "add" && canAdd ? (
+				<div className="mt-5">
+					<AddFileForm
+						document={document}
+						onCancel={close}
+						onSave={async (file) => {
+							await addVersion({ data: { documentId: document.id, ...file } });
+							await refresh();
+						}}
+					/>
 				</div>
-				<FormError error={remove.error} />
-			</section>
-		</div>
+			) : null}
+			{open === "details" ? (
+				<div className="mt-5">
+					<EditDetailsForm
+						document={document}
+						onCancel={close}
+						onRemove={removeDocument}
+						onSave={async (details) => {
+							await updateDocument({ data: { id: document.id, ...details } });
+							await refresh();
+						}}
+						people={people}
+						types={types}
+					/>
+				</div>
+			) : null}
+
+			{fileList("Upcoming", upcoming)}
+			{fileList("Earlier files", earlier)}
+		</>
 	);
+}
+
+// Versions come newest first, so whatever precedes the current one hasn't
+// started yet. Without a current one, none has.
+function splitVersions({ currentVersionId, versions }: DocumentDetail) {
+	const index = versions.findIndex(({ id }) => id === currentVersionId);
+	if (index === -1) {
+		return { current: undefined, earlier: [], upcoming: versions };
+	}
+	return {
+		current: versions[index],
+		earlier: versions.slice(index + 1),
+		upcoming: versions.slice(0, index),
+	};
+}
+
+function CurrentFile({
+	children,
+	document,
+	file,
+	onEdit,
+	open,
+}: {
+	children: ReactNode;
+	document: DocumentDetail;
+	file: Version | undefined;
+	onEdit: () => void;
+	open: boolean;
+}) {
+	const status = documentStatus(document);
+
+	return (
+		<section
+			aria-label="Current file"
+			className="bg-fill mt-5 rounded-xl p-4.5"
+		>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-3.5">
+				<div className="min-w-50 flex-1">
+					<p
+						className={`text-lg ${status.tone === "normal" ? "font-medium" : STATUS_TONES[status.tone]}`}
+					>
+						{status.label}
+					</p>
+					{file ? (
+						<p className="text-soft text-sm">
+							{file.effectiveFrom
+								? `In effect since ${formatDate(file.effectiveFrom)}`
+								: "Current file"}
+						</p>
+					) : null}
+					{file?.notes ? (
+						<p className="mt-1.5 text-sm wrap-anywhere">{file.notes}</p>
+					) : null}
+				</div>
+				{file ? (
+					<div className="flex flex-wrap gap-2">
+						<button
+							aria-expanded={open}
+							aria-label="Edit dates and notes"
+							className="btn"
+							onClick={onEdit}
+							type="button"
+						>
+							Edit dates
+						</button>
+						<a
+							className="btn btn-primary"
+							href={driveFileUrl(file.driveFileId)}
+							rel="noreferrer"
+							target="_blank"
+						>
+							Open in Drive <span aria-hidden="true">&nbsp;↗</span>
+						</a>
+					</div>
+				) : null}
+			</div>
+			{open ? <div className="mt-5">{children}</div> : null}
+		</section>
+	);
+}
+
+function FileRow({
+	children,
+	file,
+	onEdit,
+	open,
+}: {
+	children: ReactNode;
+	file: Version;
+	onEdit: () => void;
+	open: boolean;
+}) {
+	const period = filePeriod(file);
+
+	return (
+		<li className="border-line border-t py-2.5">
+			<div className="flex items-center gap-2">
+				<div className="min-w-0 flex-1">
+					<p>{period}</p>
+					{file.notes ? (
+						<p className="text-soft text-sm wrap-anywhere">{file.notes}</p>
+					) : null}
+				</div>
+				<button
+					aria-expanded={open}
+					aria-label={`Edit file: ${period}`}
+					className="btn"
+					onClick={onEdit}
+					type="button"
+				>
+					Edit
+				</button>
+				<a
+					aria-label={`Open file in Drive: ${period}`}
+					className="btn"
+					href={driveFileUrl(file.driveFileId)}
+					rel="noreferrer"
+					target="_blank"
+				>
+					Open <span aria-hidden="true">&nbsp;↗</span>
+				</a>
+			</div>
+			{open ? <div className="mt-3 mb-2">{children}</div> : null}
+		</li>
+	);
+}
+
+function filePeriod({ effectiveFrom, expiresOn }: Version) {
+	if (effectiveFrom && expiresOn) {
+		return `${formatDate(effectiveFrom)} to ${formatDate(expiresOn)}`;
+	}
+	if (effectiveFrom) {
+		return `From ${formatDate(effectiveFrom)}`;
+	}
+	return expiresOn ? `Until ${formatDate(expiresOn)}` : "No dates";
 }

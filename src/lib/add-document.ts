@@ -78,3 +78,10 @@ const LONG_NUMBER = /\d(?:[ -]?\d){6,}/u;
 export function looksLikeIdNumber(text: string): boolean {
 	return LONG_NUMBER.test(text.replace(DATES_AND_YEAR_RANGES, ""));
 }
+
+export function splitTags(text: string): string[] {
+	return text
+		.split(",")
+		.map((tag) => tag.trim())
+		.filter(Boolean);
+}

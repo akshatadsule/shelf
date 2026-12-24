@@ -1,19 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import type { FormEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
-import { splitTags } from "#/components/document-fields.tsx";
 import { FormError } from "#/components/form-error.tsx";
+import type { FileValues } from "#/components/form-fields.tsx";
+import {
+	DateFields,
+	DriveLinkField,
+	Field,
+	IdNumberWarning,
+} from "#/components/form-fields.tsx";
 import { useAction } from "#/components/use-action.ts";
-import type { VersionFieldValues } from "#/components/version-fields.tsx";
 import {
 	findMatches,
-	looksLikeIdNumber,
 	SEPARATE,
+	splitTags,
 	suggestTitle,
 } from "#/lib/add-document.ts";
 import { parseDriveFileId } from "#/lib/drive-link.ts";
 import { findByDriveFile, youFirst } from "#/lib/find-documents.ts";
-import { formatDate } from "#/lib/format-date.ts";
 import type {
 	DocumentSummary,
 	DocumentType,
@@ -26,14 +30,14 @@ export interface NewDocumentValues {
 	personId: string;
 	tags: string[];
 	title: string;
-	version: VersionFieldValues;
+	version: FileValues;
 }
 
 interface AddDocumentFormProps {
 	documents: DocumentSummary[];
 	driveLink: string;
 	onAddVersion: (
-		version: VersionFieldValues & { documentId: string }
+		version: FileValues & { documentId: string }
 	) => Promise<unknown>;
 	onCreate: (document: NewDocumentValues) => Promise<unknown>;
 	people: Person[];
@@ -82,9 +86,6 @@ export function AddDocumentForm({
 	const issuers = [
 		...new Set(documents.flatMap((document) => document.issuer ?? [])),
 	].sort();
-	const hasIdNumber = [issuer, notes, ...(replaced ? [] : [title, tags])].some(
-		looksLikeIdNumber
-	);
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -109,28 +110,12 @@ export function AddDocumentForm({
 
 	return (
 		<form className="flex max-w-lg flex-col gap-5" onSubmit={handleSubmit}>
-			<div>
-				<Field label="Drive link">
-					<input
-						aria-describedby="link-message"
-						aria-invalid={Boolean(link && (!driveFileId || existing))}
-						autoComplete="off"
-						className="field"
-						onChange={(event) => setLink(event.target.value)}
-						placeholder="Paste the link from Google Drive"
-						ref={linkInput}
-						required
-						value={link}
-					/>
-				</Field>
-				<div className="mt-1.5 text-sm" id="link-message" role="status">
-					<LinkMessage
-						existing={existing}
-						link={link}
-						recognized={Boolean(driveFileId)}
-					/>
-				</div>
-			</div>
+			<DriveLinkField
+				existing={existing}
+				inputRef={linkInput}
+				onChange={setLink}
+				value={link}
+			/>
 
 			<fieldset>
 				<legend className="mb-1.5 font-medium">Who is it for?</legend>
@@ -214,32 +199,13 @@ export function AddDocumentForm({
 				/>
 			) : null}
 
-			<div>
-				<div className="grid grid-cols-2 gap-4">
-					<Field label="Valid from" optional={!currentFrom}>
-						<input
-							aria-describedby="start-message"
-							className="field"
-							onChange={(event) => setEffectiveFrom(event.target.value)}
-							required={Boolean(currentFrom)}
-							type="date"
-							value={effectiveFrom}
-						/>
-					</Field>
-					<Field label="Expires" optional>
-						<input
-							className="field"
-							min={effectiveFrom || undefined}
-							onChange={(event) => setExpiresOn(event.target.value)}
-							type="date"
-							value={expiresOn}
-						/>
-					</Field>
-				</div>
-				<p className="text-soft mt-1.5 text-sm" id="start-message">
-					{currentFrom ? startMessage(currentFrom, effectiveFrom) : null}
-				</p>
-			</div>
+			<DateFields
+				currentFrom={currentFrom}
+				effectiveFrom={effectiveFrom}
+				expiresOn={expiresOn}
+				onEffectiveFrom={setEffectiveFrom}
+				onExpiresOn={setExpiresOn}
+			/>
 
 			{replaced ? null : (
 				<Field label="Name">
@@ -279,11 +245,9 @@ export function AddDocumentForm({
 				</div>
 			</details>
 
-			<p className="text-warn text-sm empty:hidden" role="status">
-				{hasIdNumber
-					? "That looks like an ID or account number. Leave it out: it’s already in the file."
-					: null}
-			</p>
+			<IdNumberWarning
+				texts={[issuer, notes, ...(replaced ? [] : [title, tags])]}
+			/>
 			<FormError error={error} />
 			<div>
 				<button className="btn btn-primary" disabled={pending} type="submit">
@@ -291,65 +255,6 @@ export function AddDocumentForm({
 				</button>
 			</div>
 		</form>
-	);
-}
-
-function Field({
-	children,
-	label,
-	optional = false,
-}: {
-	children: ReactNode;
-	label: string;
-	optional?: boolean;
-}) {
-	return (
-		// biome-ignore lint/a11y/noLabelWithoutControl: every caller passes the control as children.
-		<label className="block min-w-0">
-			<span className="mb-1.5 block font-medium">
-				{label}
-				{optional ? (
-					<span className="text-soft font-normal"> (optional)</span>
-				) : null}
-			</span>
-			{children}
-		</label>
-	);
-}
-
-function LinkMessage({
-	existing,
-	link,
-	recognized,
-}: {
-	existing: DocumentSummary | undefined;
-	link: string;
-	recognized: boolean;
-}) {
-	if (!link.trim()) {
-		return null;
-	}
-	if (existing) {
-		return (
-			<p className="text-bad">
-				This file is already in Shelf, in{" "}
-				<Link
-					className="underline"
-					params={{ documentId: existing.id }}
-					to="/documents/$documentId"
-				>
-					{existing.title} ({existing.person ?? "Household"})
-				</Link>
-			</p>
-		);
-	}
-	return recognized ? (
-		<p className="text-accent">✓ Drive file recognized</p>
-	) : (
-		<p className="text-bad">
-			That isn’t a link to a Google Drive file. In Drive, choose Share, then
-			Copy link.
-		</p>
 	);
 }
 
@@ -429,17 +334,4 @@ function Choice({
 			</span>
 		</label>
 	);
-}
-
-// The file with the latest start date is the current one, so say what the
-// chosen date will do.
-function startMessage(currentFrom: string, effectiveFrom: string) {
-	if (effectiveFrom && effectiveFrom < currentFrom) {
-		return `The current file starts later, on ${formatDate(currentFrom)}, so this one will go into the history.`;
-	}
-	// en-CA formats dates as YYYY-MM-DD.
-	if (effectiveFrom > new Date().toLocaleDateString("en-CA")) {
-		return `The current file stays in use until ${formatDate(effectiveFrom)}.`;
-	}
-	return `Shelf shows the file with the latest start date. The current one starts ${formatDate(currentFrom)}.`;
 }
