@@ -23,6 +23,14 @@
   @apply border-accent bg-accent text-white hover:bg-accent-dark;
 }
 
+@utility chip {
+  @apply inline-flex min-h-9 cursor-pointer items-center rounded-full border border-line px-3.5 hover:bg-fill;
+}
+
+@utility field {
+  @apply min-h-10.5 w-full rounded-lg border border-field bg-white px-3 py-2;
+}
+
 @layer base {
   :root {
     color-scheme: light;

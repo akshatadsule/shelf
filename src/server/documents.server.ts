@@ -47,6 +47,8 @@ export interface DocumentSummary {
 	daysLeft: number | null;
 	docType: string;
 	docTypeLabel: string;
+	// Every registered file: current, earlier and upcoming.
+	driveFileIds: string[];
 	// True when a newer file is registered but hasn't started yet.
 	hasUpcoming: boolean;
 	id: string;
@@ -270,6 +272,11 @@ const versionCount = sql<number>`(
 	where ${documentVersions.documentId} = ${documents.id}
 )`;
 
+const driveFileIds = sql<string[]>`array(
+	select ${documentVersions.driveFileId} from ${documentVersions}
+	where ${documentVersions.documentId} = ${documents.id}
+)`;
+
 const hasUpcoming = sql<boolean>`exists (
 	select 1 from ${documentVersions}
 	where ${documentVersions.documentId} = ${documents.id}
@@ -289,6 +296,7 @@ function summaryQuery(db: Db, viewer: string, where?: SQL) {
 			currentEffectiveFrom: currentVersions.effectiveFrom,
 			currentExpiresOn: currentVersions.expiresOn,
 			daysLeft: sql<number | null>`${currentVersions.expiresOn} - current_date`,
+			driveFileIds,
 			hasUpcoming,
 			isExpired: sql<boolean>`coalesce(${currentVersions.expiresOn} < current_date, false)`,
 		})
@@ -324,6 +332,7 @@ function toSummary(row: SummaryRow): DocumentSummary {
 					}
 				: null,
 		daysLeft: row.daysLeft,
+		driveFileIds: row.driveFileIds,
 		hasUpcoming: row.hasUpcoming,
 		isExpired: Boolean(row.isExpired),
 	};

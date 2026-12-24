@@ -1,72 +1,66 @@
 import {
 	createFileRoute,
+	Link,
+	useHydrated,
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import type { FormEvent } from "react";
+import { AddDocumentForm } from "#/components/add-document-form.tsx";
 import {
-	DocumentFields,
-	readDocumentFields,
-} from "#/components/document-fields.tsx";
-import { FormError } from "#/components/form-error.tsx";
-import { useAction } from "#/components/use-action.ts";
-import {
-	readVersionFields,
-	VersionFields,
-} from "#/components/version-fields.tsx";
-import {
+	addVersionFn,
 	createDocumentFn,
+	listDocumentsFn,
 	listDocumentTypesFn,
 } from "#/server/documents.functions.ts";
 import { listPeopleFn } from "#/server/people.functions.ts";
 
 export const Route = createFileRoute("/_authed/documents/new")({
 	loader: async () => {
-		const [people, types] = await Promise.all([
+		const [documents, people, types] = await Promise.all([
+			listDocumentsFn(),
 			listPeopleFn(),
 			listDocumentTypesFn(),
 		]);
-		return { people, types };
+		return { documents, people, types };
 	},
 	component: NewDocument,
 });
 
 function NewDocument() {
-	const { people, types } = Route.useLoaderData();
-	const driveLink = useLocation({ select: ({ state }) => state.driveLink });
+	const { documents, people, types } = Route.useLoaderData();
 	const navigate = useNavigate();
 	const createDocument = useServerFn(createDocumentFn);
-	const { error, pending, run } = useAction();
+	const addVersion = useServerFn(addVersionFn);
+	// The server can't see navigation state, so wait for hydration to use it.
+	const hydrated = useHydrated();
+	const pasted = useLocation({ select: ({ state }) => state.driveLink });
+	const driveLink = (hydrated && pasted) || "";
 
-	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const fields = readDocumentFields(event.currentTarget);
-		const version = readVersionFields(event.currentTarget);
-		await run(async () => {
-			const { id } = await createDocument({
-				data: { ...fields, version },
-			});
-			await navigate({
-				to: "/documents/$documentId",
-				params: { documentId: id },
-			});
-		});
-	}
+	const open = (documentId: string) =>
+		navigate({ to: "/documents/$documentId", params: { documentId } });
 
 	return (
-		<div className="flex flex-col gap-4">
-			<h1 className="text-2xl font-bold">New document</h1>
-			<form className="flex max-w-md flex-col gap-2" onSubmit={handleSubmit}>
-				<DocumentFields people={people} types={types} />
-				<VersionFields driveFile={driveLink} />
-				<div>
-					<button className="border px-2" disabled={pending} type="submit">
-						Create
-					</button>
-				</div>
-				<FormError error={error} />
-			</form>
-		</div>
+		<>
+			<Link className="text-soft text-sm hover:underline" to="/">
+				← All documents
+			</Link>
+			<h1 className="mt-3 mb-5 text-2xl font-semibold">Add a document</h1>
+			<AddDocumentForm
+				documents={documents}
+				driveLink={driveLink}
+				key={driveLink}
+				onAddVersion={async (version) => {
+					await addVersion({ data: version });
+					await open(version.documentId);
+				}}
+				onCreate={async (document) => {
+					const { id } = await createDocument({ data: document });
+					await open(id);
+				}}
+				people={people}
+				types={types}
+			/>
+		</>
 	);
 }

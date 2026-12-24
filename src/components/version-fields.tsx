@@ -5,19 +5,14 @@ export interface VersionFieldValues {
 	notes: string;
 }
 
-// The Drive link, dates and notes inputs shared by the new document and add
-// version forms. Uncontrolled: read the values with readVersionFields.
-export function VersionFields({ driveFile }: { driveFile?: string }) {
+// The Drive link, dates and notes inputs of the add version
+// form. Uncontrolled: read the values with readVersionFields.
+export function VersionFields() {
 	return (
 		<>
 			<label className="flex flex-col">
 				Drive link or file ID
-				<input
-					className="border p-1"
-					defaultValue={driveFile}
-					name="driveFile"
-					required
-				/>
+				<input className="border p-1" name="driveFile" required />
 			</label>
 			<label className="flex flex-col">
 				Effective from
