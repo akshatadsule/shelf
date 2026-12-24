@@ -45,8 +45,13 @@ cp .env.example .env   # set BETTER_AUTH_URL to the URL people will use
 docker compose up -d --build
 ```
 
-This starts Postgres, applies migrations, then serves the app on port 3000.
+This starts Postgres, applies migrations, then serves the app on port 3000
+(set `WEB_PORT` to change it).
 Add `--profile tunnel` (and `TUNNEL_TOKEN`) to also run the Cloudflare Tunnel.
+
+If `cloudflared` already runs on the host, skip that profile. Set
+`WEB_PORT=127.0.0.1:3001` and add a public hostname to the tunnel that points
+to `http://localhost:3001`.
 
 ## Database
 

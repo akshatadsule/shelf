@@ -39,8 +39,9 @@ services:
     environment:
       DATABASE_URL: postgres://shelf:${POSTGRES_PASSWORD}@db:5432/shelf
     ports:
-      # Reachable on the LAN and over Tailscale.
-      - "3000:3000"
+      # Reachable on the LAN and over Tailscale by default. Set WEB_PORT to use
+      # another host port, or 127.0.0.1:<port> to allow only this machine.
+      - "${WEB_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
