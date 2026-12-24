@@ -1,5 +1,11 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import {
+	createRootRoute,
+	HeadContent,
+	Link,
+	Outlet,
+	Scripts,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import appCss from "../styles.css?url";
@@ -30,7 +36,34 @@ export const Route = createRootRoute({
 		],
 	}),
 	shellComponent: RootDocument,
+	component: RootLayout,
+	notFoundComponent: PageNotFound,
 });
+
+function RootLayout() {
+	return (
+		<div className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
+			<nav className="flex gap-4 border-b pb-2">
+				<Link className="font-bold" to="/">
+					Shelf
+				</Link>
+				<Link className="underline" to="/">
+					Documents
+				</Link>
+				<Link className="underline" to="/types">
+					Types
+				</Link>
+			</nav>
+			<main>
+				<Outlet />
+			</main>
+		</div>
+	);
+}
+
+function PageNotFound() {
+	return <p>Page not found.</p>;
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
