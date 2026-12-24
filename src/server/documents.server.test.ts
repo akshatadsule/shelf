@@ -495,7 +495,9 @@ describe("current version", () => {
 				expiresOn: daysFromToday(300),
 			},
 			isExpired: false,
+			hasUpcoming: true,
 		});
+		expect(summary?.daysLeft).toBeTypeOf("number");
 	});
 
 	it("flags an expired current version", async () => {
@@ -509,6 +511,8 @@ describe("current version", () => {
 		const doc = await getDocument(db, alex, id);
 		expect(doc.currentVersionId).toBe(expired.id);
 		expect(doc.isExpired).toBe(true);
+		expect(doc.daysLeft).toBeLessThan(0);
+		expect(doc.hasUpcoming).toBe(false);
 		expect(
 			(await listDocuments(db, alex)).find((item) => item.id === id)?.isExpired
 		).toBe(true);

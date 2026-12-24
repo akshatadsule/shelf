@@ -43,8 +43,12 @@ export interface CurrentVersion {
 
 export interface DocumentSummary {
 	current: CurrentVersion | null;
+	// Whole days until the current file expires; negative once it has.
+	daysLeft: number | null;
 	docType: string;
 	docTypeLabel: string;
+	// True when a newer file is registered but hasn't started yet.
+	hasUpcoming: boolean;
 	id: string;
 	isExpired: boolean;
 	issuer: string | null;
@@ -266,6 +270,12 @@ const versionCount = sql<number>`(
 	where ${documentVersions.documentId} = ${documents.id}
 )`;
 
+const hasUpcoming = sql<boolean>`exists (
+	select 1 from ${documentVersions}
+	where ${documentVersions.documentId} = ${documents.id}
+		and ${documentVersions.effectiveFrom} > current_date
+)`;
+
 function summaryQuery(db: Db, viewer: string, where?: SQL) {
 	return db
 		.select({
@@ -278,6 +288,8 @@ function summaryQuery(db: Db, viewer: string, where?: SQL) {
 			currentDriveFileId: currentVersions.driveFileId,
 			currentEffectiveFrom: currentVersions.effectiveFrom,
 			currentExpiresOn: currentVersions.expiresOn,
+			daysLeft: sql<number | null>`${currentVersions.expiresOn} - current_date`,
+			hasUpcoming,
 			isExpired: sql<boolean>`coalesce(${currentVersions.expiresOn} < current_date, false)`,
 		})
 		.from(documents)
@@ -311,6 +323,8 @@ function toSummary(row: SummaryRow): DocumentSummary {
 						expiresOn: row.currentExpiresOn,
 					}
 				: null,
+		daysLeft: row.daysLeft,
+		hasUpcoming: row.hasUpcoming,
 		isExpired: Boolean(row.isExpired),
 	};
 }

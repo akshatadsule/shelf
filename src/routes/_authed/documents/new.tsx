@@ -1,4 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	useLocation,
+	useNavigate,
+} from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { FormEvent } from "react";
 import {
@@ -30,6 +34,7 @@ export const Route = createFileRoute("/_authed/documents/new")({
 
 function NewDocument() {
 	const { people, types } = Route.useLoaderData();
+	const driveLink = useLocation({ select: ({ state }) => state.driveLink });
 	const navigate = useNavigate();
 	const createDocument = useServerFn(createDocumentFn);
 	const { error, pending, run } = useAction();
@@ -54,7 +59,7 @@ function NewDocument() {
 			<h1 className="text-2xl font-bold">New document</h1>
 			<form className="flex max-w-md flex-col gap-2" onSubmit={handleSubmit}>
 				<DocumentFields people={people} types={types} />
-				<VersionFields />
+				<VersionFields driveFile={driveLink} />
 				<div>
 					<button className="border px-2" disabled={pending} type="submit">
 						Create
