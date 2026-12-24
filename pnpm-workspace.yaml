@@ -2,3 +2,5 @@ allowBuilds:
   lightningcss: true
   # The prepare script installs the Git hooks instead.
   lefthook: false
+  # Its install script only verifies the prebuilt binary.
+  esbuild: false
