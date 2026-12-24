@@ -1,13 +1,38 @@
-
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
 
-html,
-body,
-#app {
-  min-height: 100%;
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #17211d;
+  --color-soft: #5d6a64;
+  --color-line: #e2e7e4;
+  --color-field: #87938d;
+  --color-fill: #f3f6f4;
+  --color-accent: #0c5c49;
+  --color-accent-dark: #094a3b;
+  --color-accent-soft: #e6f1ed;
+  --color-warn: #8a5200;
+  --color-bad: #b02a1e;
 }
 
-body {
-  margin: 0;
+@utility btn {
+  @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-white px-3.5 font-medium whitespace-nowrap hover:bg-fill;
 }
 
+@utility btn-primary {
+  @apply border-accent bg-accent text-white hover:bg-accent-dark;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-white font-sans text-[15px] text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

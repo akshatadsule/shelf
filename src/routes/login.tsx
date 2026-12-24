@@ -36,7 +36,7 @@ function LoginPage() {
 	}
 
 	return (
-		<main className="flex flex-col items-start gap-4">
+		<main className="flex flex-col items-start gap-4 pt-12">
 			<h1 className="text-2xl font-bold">Shelf</h1>
 			{errorCode ? (
 				<p className="text-red-700" role="alert">
@@ -46,7 +46,7 @@ function LoginPage() {
 				</p>
 			) : null}
 			<button
-				className="border px-2"
+				className="btn btn-primary"
 				disabled={pending}
 				onClick={handleSignIn}
 				type="button"

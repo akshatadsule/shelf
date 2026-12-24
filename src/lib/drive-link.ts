@@ -12,6 +12,10 @@ function asFileId(value: string | null | undefined): string | null {
 	return value && FILE_ID.test(value) ? value : null;
 }
 
+export function driveFileUrl(driveFileId: string): string {
+	return `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view`;
+}
+
 export function parseDriveFileId(input: string): string | null {
 	const value = input.trim();
 	if (FILE_ID.test(value)) {

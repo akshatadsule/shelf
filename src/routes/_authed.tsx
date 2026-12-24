@@ -4,6 +4,7 @@ import {
 	Outlet,
 	redirect,
 } from "@tanstack/react-router";
+import { AccountMenu } from "#/components/account-menu.tsx";
 import { FormError } from "#/components/form-error.tsx";
 import { useAction } from "#/components/use-action.ts";
 import { authClient } from "#/lib/auth-client.ts";
@@ -39,29 +40,19 @@ function AuthedLayout() {
 
 	return (
 		<>
-			<nav className="flex flex-wrap gap-4 border-b pb-2">
-				<Link className="font-bold" to="/">
+			<header className="mb-3 flex items-center gap-3 py-4">
+				<Link className="mr-auto text-lg font-semibold" to="/">
 					Shelf
 				</Link>
-				<Link className="underline" to="/">
-					Documents
+				<Link className="btn btn-primary" to="/documents/new">
+					Add document
 				</Link>
-				<Link className="underline" to="/people">
-					People
-				</Link>
-				<Link className="underline" to="/types">
-					Types
-				</Link>
-				<span className="ml-auto">{user.email}</span>
-				<button
-					className="border px-2"
-					disabled={pending}
-					onClick={handleSignOut}
-					type="button"
-				>
-					Sign out
-				</button>
-			</nav>
+				<AccountMenu
+					email={user.email}
+					onSignOut={handleSignOut}
+					signingOut={pending}
+				/>
+			</header>
 			<FormError error={error} />
 			<main>
 				<Outlet />

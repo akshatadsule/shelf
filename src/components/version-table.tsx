@@ -3,6 +3,7 @@ import { useState } from "react";
 import { confirmAction } from "#/components/confirm-action.ts";
 import { FormError } from "#/components/form-error.tsx";
 import { useAction } from "#/components/use-action.ts";
+import { driveFileUrl } from "#/lib/drive-link.ts";
 import type { Version } from "#/server/documents.server.ts";
 
 export interface VersionChanges {
@@ -21,10 +22,6 @@ interface VersionTableProps {
 	versions: Version[];
 }
 
-export function driveFileUrl(driveFileId: string) {
-	return `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view`;
-}
-
 export function VersionTable({
 	currentVersionId,
 	isExpired,
@@ -36,7 +33,7 @@ export function VersionTable({
 		return <p>No files yet.</p>;
 	}
 	return (
-		<table className="w-full text-left">
+		<table className="w-full min-w-2xl text-left [&_td]:pr-3 [&_th]:pr-3">
 			<thead>
 				<tr>
 					<th>Status</th>

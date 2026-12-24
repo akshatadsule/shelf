@@ -41,7 +41,7 @@ export const Route = createRootRoute({
 
 function RootLayout() {
 	return (
-		<div className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
+		<div className="mx-auto flex max-w-3xl flex-col px-4 pb-12 sm:px-6">
 			<Outlet />
 		</div>
 	);

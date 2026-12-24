@@ -118,24 +118,26 @@ function DocumentPage() {
 				{document.tags.length > 0 ? (
 					<p>Tags: {document.tags.join(", ")}</p>
 				) : null}
-				<p>Status: {documentStatus(document)}</p>
+				<p>Status: {documentStatus(document).label}</p>
 			</section>
 
 			<section className="flex flex-col gap-2">
 				<h2 className="text-xl font-bold">Files</h2>
-				<VersionTable
-					currentVersionId={document.currentVersionId}
-					isExpired={document.isExpired}
-					onDelete={async (id) => {
-						await deleteVersion({ data: { id } });
-						await router.invalidate();
-					}}
-					onUpdate={async (changes) => {
-						await updateVersion({ data: changes });
-						await router.invalidate();
-					}}
-					versions={document.versions}
-				/>
+				<div className="relative overflow-x-auto">
+					<VersionTable
+						currentVersionId={document.currentVersionId}
+						isExpired={document.isExpired}
+						onDelete={async (id) => {
+							await deleteVersion({ data: { id } });
+							await router.invalidate();
+						}}
+						onUpdate={async (changes) => {
+							await updateVersion({ data: changes });
+							await router.invalidate();
+						}}
+						versions={document.versions}
+					/>
+				</div>
 				<h3 className="font-bold">Add version</h3>
 				<AddVersionForm
 					blocked={!document.docTypeReplaces && document.versions.length > 0}

@@ -1,0 +1,94 @@
+import type { DocumentSummary } from "#/server/documents.server.ts";
+import type { Person } from "#/server/people.server.ts";
+
+export interface DocumentGroup {
+	documents: DocumentSummary[];
+	id: string;
+	name: string;
+}
+
+const APOSTROPHES = /['’]/gu;
+const ACCENTS = /\p{Diacritic}/gu;
+const SPACES = /\s+/u;
+
+function words(text: string): string[] {
+	return text
+		.normalize("NFD")
+		.replace(ACCENTS, "")
+		.replace(APOSTROPHES, "")
+		.toLowerCase()
+		.split(SPACES)
+		.filter(Boolean);
+}
+
+function searchText(document: DocumentSummary): string {
+	const person = words(document.person ?? "Household");
+	return [
+		...person,
+		// So "Sam's passport" finds Sam.
+		...person.map((word) => `${word}s`),
+		...[
+			document.title,
+			document.docTypeLabel,
+			document.issuer ?? "",
+			...document.tags,
+		].flatMap(words),
+	].join(" ");
+}
+
+// Lower is better: a valid file, then an expired one, then none to open.
+function usefulness({ current, isExpired }: DocumentSummary): number {
+	if (!current) {
+		return 2;
+	}
+	return isExpired ? 1 : 0;
+}
+
+// Documents that match every word of the query, best first: yours first, and
+// valid files before expired or missing ones. "my" means the signed-in person, and "latest" is
+// ignored because the current file is always the one shown.
+export function searchDocuments(
+	documents: DocumentSummary[],
+	query: string,
+	yourId: string | undefined
+): DocumentSummary[] {
+	const wanted = words(query).filter((word) => word !== "latest");
+	const isYours = (document: DocumentSummary) =>
+		yourId !== undefined && document.personId === yourId;
+
+	return documents
+		.filter((document) => {
+			const text = searchText(document);
+			return wanted.every((word) =>
+				word === "my" && yourId ? isYours(document) : text.includes(word)
+			);
+		})
+		.sort(
+			(a, b) =>
+				Number(isYours(b)) - Number(isYours(a)) || usefulness(a) - usefulness(b)
+		);
+}
+
+// One group per person who has documents: you first, then everyone else by
+// name, then the household.
+export function groupByPerson(
+	documents: DocumentSummary[],
+	people: Person[]
+): DocumentGroup[] {
+	const ordered = [
+		...people.filter((person) => person.isYou),
+		...people.filter((person) => !person.isYou),
+	];
+	return [
+		...ordered.map(({ id, name }) => ({
+			id,
+			name,
+			documents: documents.filter((document) => document.personId === id),
+		})),
+		{
+			id: "household",
+			name: "Household",
+			documents: documents.filter((document) => document.personId === null),
+		},
+	].filter((group) => group.documents.length > 0);
+}
